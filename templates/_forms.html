@@ -1,0 +1,69 @@
+{# Shared form helpers. An input's message lives in the element named by its data-error attribute. #}
+<script>
+    function setFieldError(input, message) {
+        const box = document.getElementById(input.dataset.error);
+        input.classList.toggle('invalid', !!message);
+        box.classList.toggle('visible', !!message);
+        if (message) {
+            box.textContent = message;
+            input.setAttribute('aria-invalid', 'true');
+            input.setAttribute('aria-describedby', box.id);
+        } else {
+            input.removeAttribute('aria-invalid');
+            input.removeAttribute('aria-describedby');
+        }
+    }
+
+    // rules: [[input, () => message or '']]. Shows every problem and moves to the first one.
+    function validateFields(rules) {
+        let first = null;
+        for (const [input, check] of rules) {
+            const message = check();
+            setFieldError(input, message);
+            if (message && !first) first = input;
+        }
+        if (first) first.focus();
+        return !first;
+    }
+
+    // Check a field after the user leaves it, and clear the message as soon as it is fixed.
+    function watchFields(rules) {
+        for (const [input, check] of rules) {
+            // The short delay stops a new message from moving a button that is being clicked.
+            input.addEventListener('blur', () => setTimeout(() => {
+                if (input.value && document.activeElement !== input) setFieldError(input, check());
+            }, 200));
+            input.addEventListener('input', () => {
+                if (input.classList.contains('invalid') && !check()) setFieldError(input, '');
+            });
+        }
+    }
+
+    // The API sends errors as a text or as a list of validation problems.
+    function errorText(data, fallback) {
+        const detail = data && data.detail;
+        if (typeof detail === 'string') return detail;
+        if (Array.isArray(detail) && detail.length)
+            return detail.map(d => String(d.msg || '').replace(/^Value error, /, '')).filter(Boolean).join('. ') || fallback;
+        return fallback;
+    }
+
+    function setBusy(btn, label) {
+        if (!btn.dataset.label) btn.dataset.label = btn.textContent.trim();
+        btn.disabled = !!label;
+        btn.textContent = label || btn.dataset.label;
+        if (label) {
+            const spin = document.createElement('span');
+            spin.className = 'spinner';
+            btn.prepend(spin);
+        }
+    }
+
+    document.querySelectorAll('.password-toggle').forEach(btn => btn.addEventListener('click', () => {
+        const input = document.getElementById(btn.getAttribute('aria-controls'));
+        const show = input.type === 'password';
+        input.type = show ? 'text' : 'password';
+        btn.textContent = show ? 'Hide' : 'Show';
+        btn.setAttribute('aria-label', (show ? 'Hide ' : 'Show ') + btn.dataset.what);
+    }));
+</script>
