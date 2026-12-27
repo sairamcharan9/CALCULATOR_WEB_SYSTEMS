@@ -3,409 +3,108 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Login — Advanced Web Calculator</title>
-    <meta name="description" content="Sign in to the Advanced Web Calculator to access your history and saved calculations.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
-    <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-            --glass-bg: rgba(255, 255, 255, 0.05);
-            --glass-border: rgba(255, 255, 255, 0.1);
-            --text-main: #f0f0f0;
-            --text-muted: #9aa5b4;
-            --btn-accent: #00d2ff;
-            --input-bg: rgba(0, 0, 0, 0.25);
-            --success: #00e676;
-            --error: #ff4d6d;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg-gradient);
-            background-attachment: fixed;
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-        }
-
-        .card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 44px 40px;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 32px 64px -16px rgba(0,0,0,0.6);
-            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(30px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .logo {
-            font-size: 36px;
-            text-align: center;
-            margin-bottom: 8px;
-        }
-
-        h1 {
-            font-size: 26px;
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 4px;
-            background: linear-gradient(135deg, #00d2ff, #a8edea);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 14px;
-            margin-bottom: 32px;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 7px;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px 16px;
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            background: var(--input-bg);
-            color: var(--text-main);
-            font-size: 15px;
-            font-family: 'Inter', sans-serif;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        input:focus {
-            border-color: var(--btn-accent);
-            box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.15);
-        }
-
-        input.invalid {
-            border-color: var(--error);
-            box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.15);
-        }
-
-        .field-error {
-            font-size: 12px;
-            color: var(--error);
-            margin-top: 5px;
-            min-height: 16px;
-            display: none;
-        }
-
-        .field-error.visible { display: block; }
-
-        .btn-submit {
-            width: 100%;
-            padding: 14px;
-            margin-top: 8px;
-            background: linear-gradient(135deg, #00d2ff, #0097b2);
-            border: none;
-            border-radius: 12px;
-            color: #0a1628;
-            font-size: 16px;
-            font-weight: 700;
-            font-family: 'Inter', sans-serif;
-            cursor: pointer;
-            transition: opacity 0.2s, transform 0.15s;
-            letter-spacing: 0.02em;
-        }
-
-        .btn-submit:hover { opacity: 0.9; transform: translateY(-1px); }
-        .btn-submit:active { transform: translateY(0); }
-        .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 500;
-            margin-bottom: 20px;
-            display: none;
-            animation: fadeIn 0.25s ease;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.98); }
-            to   { opacity: 1; transform: scale(1); }
-        }
-
-        .alert.visible { display: block; }
-
-        .alert-success {
-            background: rgba(0, 230, 118, 0.12);
-            border: 1px solid rgba(0, 230, 118, 0.3);
-            color: var(--success);
-        }
-
-        .alert-error {
-            background: rgba(255, 77, 109, 0.12);
-            border: 1px solid rgba(255, 77, 109, 0.3);
-            color: var(--error);
-        }
-
-        .token-display {
-            display: none;
-            margin-top: 16px;
-            background: rgba(0, 0, 0, 0.3);
-            border: 1px solid var(--glass-border);
-            border-radius: 10px;
-            padding: 12px 14px;
-        }
-
-        .token-display.visible { display: block; }
-
-        .token-label {
-            font-size: 11px;
-            font-weight: 600;
-            color: var(--text-muted);
-            text-transform: uppercase;
-            letter-spacing: 0.05em;
-            margin-bottom: 6px;
-        }
-
-        .token-value {
-            font-size: 11px;
-            color: #00d2ff;
-            word-break: break-all;
-            line-height: 1.5;
-            font-family: 'Courier New', monospace;
-        }
-
-        .divider {
-            text-align: center;
-            margin-top: 24px;
-            color: var(--text-muted);
-            font-size: 14px;
-        }
-
-        .divider a {
-            color: var(--btn-accent);
-            text-decoration: none;
-            font-weight: 600;
-            transition: opacity 0.2s;
-        }
-
-        .divider a:hover { opacity: 0.8; }
-
-        .calc-link {
-            display: block;
-            text-align: center;
-            margin-top: 12px;
-            font-size: 13px;
-            color: var(--text-muted);
-        }
-
-        .calc-link a {
-            color: rgba(0, 210, 255, 0.7);
-            text-decoration: none;
-        }
-
-        .spinner {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid rgba(10, 22, 40, 0.3);
-            border-top-color: #0a1628;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-            vertical-align: middle;
-            margin-right: 6px;
-        }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
-    </style>
+    <title>Sign in — CalcBREAD</title>
+    <meta name="description" content="Sign in to CalcBREAD to access your history and saved calculations.">
+    {% include "_head.html" %}
+    {% include "_auth_styles.html" %}
 </head>
 <body>
-    <div class="card">
-        <div class="logo">🔐</div>
-        <h1>Welcome Back</h1>
-        <p class="subtitle">Sign in to your calculator account</p>
+    <main class="auth">
+        <div class="auth-brand">🧮 <span>Calc</span>BREAD</div>
+        <div class="auth-card">
+            <h1>Welcome back</h1>
+            <p class="subtitle">Sign in to use your calculator and history.</p>
 
-        <!-- Status messages -->
-        <div id="alert-success" class="alert alert-success" role="alert"></div>
-        <div id="alert-error" class="alert alert-error" role="alert" id="login-error-msg"></div>
+            <div id="alert-success" class="alert alert-success" role="status"></div>
+            <div id="alert-error" class="alert alert-error" role="alert"></div>
 
-        <form id="login-form" novalidate>
-            <div class="form-group">
-                <label for="login-username">Username</label>
-                <input
-                    type="text"
-                    id="login-username"
-                    name="username"
-                    placeholder="Your username"
-                    autocomplete="username"
-                    aria-required="true"
-                >
-                <div class="field-error" id="username-error">Please enter your username.</div>
-            </div>
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="login-username">Username</label>
+                    <input type="text" id="login-username" name="username" data-error="username-error"
+                           autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-required="true">
+                    <div class="field-error" id="username-error"></div>
+                </div>
 
-            <div class="form-group">
-                <label for="login-password">Password</label>
-                <input
-                    type="password"
-                    id="login-password"
-                    name="password"
-                    placeholder="Your password"
-                    autocomplete="current-password"
-                    aria-required="true"
-                >
-                <div class="field-error" id="password-error">Please enter your password.</div>
-            </div>
+                <div class="form-group">
+                    <label for="login-password">Password</label>
+                    <div class="password-field">
+                        <input type="password" id="login-password" name="password" data-error="password-error"
+                               autocomplete="current-password" aria-required="true">
+                        <button type="button" class="password-toggle" aria-controls="login-password" data-what="password" aria-label="Show password">Show</button>
+                    </div>
+                    <div class="field-error" id="password-error"></div>
+                </div>
 
-            <button type="submit" class="btn-submit" id="login-btn">
-                Sign In
-            </button>
-        </form>
-
-
-
-        <div class="divider">
-            Don't have an account? <a href="/register">Register</a>
+                <button type="submit" class="btn btn-primary btn-block" id="login-btn">Sign in</button>
+            </form>
         </div>
-        <div class="calc-link">
-            <a href="/">← Back to Calculator</a>
-        </div>
-    </div>
+        <p class="auth-switch">New here? <a href="/register">Create an account</a></p>
+    </main>
 
+    {% include "_forms.html" %}
     <script>
-        const form = document.getElementById('login-form');
+        if (localStorage.getItem('auth_token')) window.location.replace('/');
+
         const usernameInput = document.getElementById('login-username');
         const passwordInput = document.getElementById('login-password');
         const submitBtn = document.getElementById('login-btn');
         const alertSuccess = document.getElementById('alert-success');
         const alertError = document.getElementById('alert-error');
 
-        // ── Helpers ────────────────────────────────────────────────────────
-        function showError(inputEl, errorId) {
-            inputEl.classList.add('invalid');
-            document.getElementById(errorId).classList.add('visible');
-        }
+        const rules = [
+            [usernameInput, () => usernameInput.value.trim() ? '' : 'Enter your username.'],
+            [passwordInput, () => passwordInput.value ? '' : 'Enter your password.'],
+        ];
+        watchFields(rules);
 
-        function clearError(inputEl, errorId) {
-            inputEl.classList.remove('invalid');
-            document.getElementById(errorId).classList.remove('visible');
-        }
-
-        function showAlert(type, message) {
+        function showAlert(el, message) {
             alertSuccess.classList.remove('visible');
             alertError.classList.remove('visible');
-            if (type === 'success') {
-                alertSuccess.textContent = message;
-                alertSuccess.classList.add('visible');
-            } else {
-                alertError.textContent = message;
-                alertError.classList.add('visible');
-            }
+            el.textContent = message;
+            el.classList.add('visible');
         }
 
-        // ── Real-time validation ───────────────────────────────────────────
-        usernameInput.addEventListener('blur', () => {
-            if (!usernameInput.value.trim())
-                showError(usernameInput, 'username-error');
-            else
-                clearError(usernameInput, 'username-error');
-        });
+        // Say why the user landed here: a new account, or a session that ran out
+        const params = new URLSearchParams(window.location.search);
+        if (params.has('registered')) {
+            usernameInput.value = params.get('registered');
+            showAlert(alertSuccess, 'Your account is ready. Sign in to start.');
+        } else if (params.has('expired')) {
+            showAlert(alertError, 'Your session has ended. Please sign in again.');
+        }
 
-        passwordInput.addEventListener('blur', () => {
-            if (!passwordInput.value)
-                showError(passwordInput, 'password-error');
-            else
-                clearError(passwordInput, 'password-error');
-        });
-
-        // ── Form submit ────────────────────────────────────────────────────
-        form.addEventListener('submit', async (e) => {
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!validateFields(rules)) return;
 
-            const username = usernameInput.value.trim();
-            const password = passwordInput.value;
-
-            // Client-side validation
-            let hasError = false;
-            if (!username) {
-                showError(usernameInput, 'username-error');
-                hasError = true;
-            } else {
-                clearError(usernameInput, 'username-error');
-            }
-
-            if (!password) {
-                showError(passwordInput, 'password-error');
-                hasError = true;
-            } else {
-                clearError(passwordInput, 'password-error');
-            }
-
-            if (hasError) return;
-
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner"></span>Signing in…';
-
+            setBusy(submitBtn, 'Signing in…');
             try {
                 const response = await fetch('/users/login', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, password })
+                    body: JSON.stringify({ username: usernameInput.value.trim(), password: passwordInput.value })
                 });
-
-                const data = await response.json();
+                const data = await response.json().catch(() => null);
 
                 if (response.ok) {
-                    // Store JWT in localStorage
                     localStorage.setItem('auth_token', data.access_token);
-
-                    // Redirect to calculator instantly
                     window.location.replace('/');
-                } else if (response.status === 401) {
-                    // Invalid credentials — display UI error
-                    showAlert('error', '❌ Invalid credentials. Please check your username and password.');
-                    passwordInput.value = '';
-                } else {
-                    const msg = data.detail || 'Login failed. Please try again.';
-                    showAlert('error', `❌ ${msg}`);
+                    return;
                 }
-
-            } catch (err) {
-                showAlert('error', '❌ Network error. Please check your connection.');
+                if (response.status === 401) {
+                    showAlert(alertError, 'That username and password do not match. Please try again.');
+                    passwordInput.value = '';
+                    passwordInput.focus();
+                } else {
+                    showAlert(alertError, errorText(data, 'Sign-in failed. Please try again.'));
+                }
+            } catch {
+                showAlert(alertError, 'Could not reach the server. Check your connection and try again.');
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Sign In';
+                setBusy(submitBtn, '');
             }
         });
-
-        // ── Check for existing token ───────────────────────────────────────
-        const existingToken = localStorage.getItem('auth_token');
-        if (existingToken) {
-            window.location.replace('/');
-        }
     </script>
 </body>
 </html>

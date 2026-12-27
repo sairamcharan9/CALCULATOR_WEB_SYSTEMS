@@ -3,298 +3,73 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Register — Advanced Web Calculator</title>
-    <meta name="description" content="Create a new account for the Advanced Web Calculator.">
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <title>Create account — CalcBREAD</title>
+    <meta name="description" content="Create a new CalcBREAD account.">
+    {% include "_head.html" %}
+    {% include "_auth_styles.html" %}
     <style>
-        :root {
-            --bg-gradient: linear-gradient(135deg, #0f2027, #203a43, #2c5364);
-            --glass-bg: rgba(255, 255, 255, 0.05);
-            --glass-border: rgba(255, 255, 255, 0.1);
-            --text-main: #f0f0f0;
-            --text-muted: #9aa5b4;
-            --btn-accent: #00d2ff;
-            --btn-accent-hover: rgba(0, 210, 255, 0.9);
-            --input-bg: rgba(0, 0, 0, 0.25);
-            --success: #00e676;
-            --error: #ff4d6d;
-            --warning: #ffd166;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Inter', sans-serif;
-            background: var(--bg-gradient);
-            background-attachment: fixed;
-            color: var(--text-main);
-            min-height: 100vh;
-            display: flex;
-            justify-content: center;
-            align-items: center;
-            padding: 24px;
-        }
-
-        .card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(20px);
-            -webkit-backdrop-filter: blur(20px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 44px 40px;
-            width: 100%;
-            max-width: 440px;
-            box-shadow: 0 32px 64px -16px rgba(0,0,0,0.6);
-            animation: slideUp 0.4s cubic-bezier(0.16, 1, 0.3, 1);
-        }
-
-        @keyframes slideUp {
-            from { opacity: 0; transform: translateY(30px); }
-            to   { opacity: 1; transform: translateY(0); }
-        }
-
-        .logo {
-            font-size: 36px;
-            text-align: center;
-            margin-bottom: 8px;
-        }
-
-        h1 {
-            font-size: 26px;
-            font-weight: 700;
-            text-align: center;
-            margin-bottom: 4px;
-            background: linear-gradient(135deg, #00d2ff, #a8edea);
-            -webkit-background-clip: text;
-            -webkit-text-fill-color: transparent;
-            background-clip: text;
-        }
-
-        .subtitle {
-            text-align: center;
-            color: var(--text-muted);
-            font-size: 14px;
-            margin-bottom: 32px;
-        }
-
-        .form-group {
-            margin-bottom: 18px;
-        }
-
-        label {
-            display: block;
-            font-size: 13px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 7px;
-            letter-spacing: 0.04em;
-            text-transform: uppercase;
-        }
-
-        input {
-            width: 100%;
-            padding: 13px 16px;
-            border: 1px solid var(--glass-border);
-            border-radius: 12px;
-            background: var(--input-bg);
-            color: var(--text-main);
-            font-size: 15px;
-            font-family: 'Inter', sans-serif;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-
-        input:focus {
-            border-color: var(--btn-accent);
-            box-shadow: 0 0 0 3px rgba(0, 210, 255, 0.15);
-        }
-
-        input.invalid {
-            border-color: var(--error);
-            box-shadow: 0 0 0 3px rgba(255, 77, 109, 0.15);
-        }
-
-        .field-error {
-            font-size: 12px;
-            color: var(--error);
-            margin-top: 5px;
-            min-height: 16px;
-            display: none;
-        }
-
-        .field-error.visible { display: block; }
-
-        .password-strength {
-            margin-top: 6px;
-            height: 4px;
-            border-radius: 4px;
-            background: rgba(255,255,255,0.1);
-            overflow: hidden;
-        }
-
-        .strength-bar {
-            height: 100%;
-            border-radius: 4px;
-            width: 0%;
-            transition: width 0.3s, background 0.3s;
-        }
-
-        .btn-submit {
-            width: 100%;
-            padding: 14px;
-            margin-top: 8px;
-            background: linear-gradient(135deg, #00d2ff, #0097b2);
-            border: none;
-            border-radius: 12px;
-            color: #0a1628;
-            font-size: 16px;
-            font-weight: 700;
-            font-family: 'Inter', sans-serif;
-            cursor: pointer;
-            transition: opacity 0.2s, transform 0.15s;
-            letter-spacing: 0.02em;
-        }
-
-        .btn-submit:hover { opacity: 0.9; transform: translateY(-1px); }
-        .btn-submit:active { transform: translateY(0); }
-        .btn-submit:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
-
-        .alert {
-            padding: 13px 16px;
-            border-radius: 10px;
-            font-size: 14px;
-            font-weight: 500;
-            margin-bottom: 20px;
-            display: none;
-            animation: fadeIn 0.25s ease;
-        }
-
-        @keyframes fadeIn {
-            from { opacity: 0; transform: scale(0.98); }
-            to   { opacity: 1; transform: scale(1); }
-        }
-
-        .alert.visible { display: block; }
-
-        .alert-success {
-            background: rgba(0, 230, 118, 0.12);
-            border: 1px solid rgba(0, 230, 118, 0.3);
-            color: var(--success);
-        }
-
-        .alert-error {
-            background: rgba(255, 77, 109, 0.12);
-            border: 1px solid rgba(255, 77, 109, 0.3);
-            color: var(--error);
-        }
-
-        .divider {
-            text-align: center;
-            margin-top: 24px;
-            color: var(--text-muted);
-            font-size: 14px;
-        }
-
-        .divider a {
-            color: var(--btn-accent);
-            text-decoration: none;
-            font-weight: 600;
-            transition: opacity 0.2s;
-        }
-
-        .divider a:hover { opacity: 0.8; }
-
-        .spinner {
-            display: inline-block;
-            width: 16px;
-            height: 16px;
-            border: 2px solid rgba(10, 22, 40, 0.3);
-            border-top-color: #0a1628;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-            vertical-align: middle;
-            margin-right: 6px;
-        }
-
-        @keyframes spin { to { transform: rotate(360deg); } }
+        .strength { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+        .strength-track { flex: 1; height: 6px; border-radius: 3px; background: var(--surface-3); overflow: hidden; }
+        .strength-bar { height: 100%; width: 0; transition: width .3s; }
+        #strength-text { font-size: 14px; color: var(--muted); min-width: 52px; text-align: right; }
     </style>
 </head>
 <body>
-    <div class="card">
-        <div class="logo">🧮</div>
-        <h1>Create Account</h1>
-        <p class="subtitle">Join the Advanced Web Calculator</p>
+    <main class="auth">
+        <div class="auth-brand">🧮 <span>Calc</span>BREAD</div>
+        <div class="auth-card">
+            <h1>Create account</h1>
+            <p class="subtitle">Keep your calculations and formulas in one place.</p>
 
-        <!-- Status messages -->
-        <div id="alert-success" class="alert alert-success" role="alert"></div>
-        <div id="alert-error" class="alert alert-error" role="alert"></div>
+            <div id="alert-success" class="alert alert-success" role="status"></div>
+            <div id="alert-error" class="alert alert-error" role="alert"></div>
 
-        <form id="register-form" novalidate>
-            <div class="form-group">
-                <label for="reg-email">Email Address</label>
-                <input
-                    type="email"
-                    id="reg-email"
-                    name="email"
-                    placeholder="you@example.com"
-                    autocomplete="email"
-                    aria-required="true"
-                >
-                <div class="field-error" id="email-error">Please enter a valid email address.</div>
-            </div>
-
-            <div class="form-group">
-                <label for="reg-username">Username</label>
-                <input
-                    type="text"
-                    id="reg-username"
-                    name="username"
-                    placeholder="e.g. calcwizard42"
-                    autocomplete="username"
-                    aria-required="true"
-                >
-                <div class="field-error" id="username-error">Username must be at least 3 characters.</div>
-            </div>
-
-            <div class="form-group">
-                <label for="reg-password">Password</label>
-                <input
-                    type="password"
-                    id="reg-password"
-                    name="password"
-                    placeholder="Minimum 8 characters"
-                    autocomplete="new-password"
-                    aria-required="true"
-                >
-                <div class="password-strength">
-                    <div class="strength-bar" id="strength-bar"></div>
+            <form id="register-form" novalidate>
+                <div class="form-group">
+                    <label for="reg-email">Email address</label>
+                    <input type="email" id="reg-email" name="email" data-error="email-error"
+                           placeholder="you@example.com" autocomplete="email" aria-required="true">
+                    <div class="field-error" id="email-error"></div>
                 </div>
-                <div class="field-error" id="password-error">Password must be at least 8 characters.</div>
-            </div>
 
-            <div class="form-group">
-                <label for="reg-confirm">Confirm Password</label>
-                <input
-                    type="password"
-                    id="reg-confirm"
-                    name="confirm"
-                    placeholder="Re-enter your password"
-                    autocomplete="new-password"
-                    aria-required="true"
-                >
-                <div class="field-error" id="confirm-error">Passwords do not match.</div>
-            </div>
+                <div class="form-group">
+                    <label for="reg-username">Username</label>
+                    <input type="text" id="reg-username" name="username" data-error="username-error"
+                           placeholder="At least 3 characters" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" aria-required="true">
+                    <div class="field-error" id="username-error"></div>
+                </div>
 
-            <button type="submit" class="btn-submit" id="register-btn">
-                Create Account
-            </button>
-        </form>
+                <div class="form-group">
+                    <label for="reg-password">Password</label>
+                    <div class="password-field">
+                        <input type="password" id="reg-password" name="password" data-error="password-error"
+                               placeholder="At least 8 characters" autocomplete="new-password" aria-required="true">
+                        <button type="button" class="password-toggle" aria-controls="reg-password" data-what="password" aria-label="Show password">Show</button>
+                    </div>
+                    <div class="strength" id="strength" hidden>
+                        <div class="strength-track"><div class="strength-bar" id="strength-bar"></div></div>
+                        <span id="strength-text"></span>
+                    </div>
+                    <div class="field-error" id="password-error"></div>
+                </div>
 
-        <div class="divider">
-            Already have an account? <a href="/login">Sign in</a>
+                <div class="form-group">
+                    <label for="reg-confirm">Confirm password</label>
+                    <div class="password-field">
+                        <input type="password" id="reg-confirm" name="confirm" data-error="confirm-error"
+                               autocomplete="new-password" aria-required="true">
+                        <button type="button" class="password-toggle" aria-controls="reg-confirm" data-what="confirmed password" aria-label="Show confirmed password">Show</button>
+                    </div>
+                    <div class="field-error" id="confirm-error"></div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-block" id="register-btn">Create account</button>
+            </form>
         </div>
-    </div>
+        <p class="auth-switch">Already have an account? <a href="/login">Sign in</a></p>
+    </main>
 
+    {% include "_forms.html" %}
     <script>
         const form = document.getElementById('register-form');
         const emailInput = document.getElementById('reg-email');
@@ -302,155 +77,70 @@
         const passwordInput = document.getElementById('reg-password');
         const confirmInput = document.getElementById('reg-confirm');
         const submitBtn = document.getElementById('register-btn');
-        const strengthBar = document.getElementById('strength-bar');
         const alertSuccess = document.getElementById('alert-success');
         const alertError = document.getElementById('alert-error');
 
-        // ── Helpers ────────────────────────────────────────────────────────
-        function showError(inputEl, errorId) {
-            inputEl.classList.add('invalid');
-            document.getElementById(errorId).classList.add('visible');
-        }
+        const rules = [
+            [emailInput, () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(emailInput.value.trim()) ? '' : 'Enter a valid email address, like you@example.com.'],
+            [usernameInput, () => usernameInput.value.trim().length >= 3 ? '' : 'Use at least 3 characters.'],
+            [passwordInput, () => passwordInput.value.length >= 8 ? '' : 'Use at least 8 characters.'],
+            [confirmInput, () => !confirmInput.value ? 'Enter your password again.'
+                : confirmInput.value === passwordInput.value ? '' : 'The passwords do not match.'],
+        ];
+        watchFields(rules);
 
-        function clearError(inputEl, errorId) {
-            inputEl.classList.remove('invalid');
-            document.getElementById(errorId).classList.remove('visible');
-        }
-
-        function showAlert(type, message) {
+        function showAlert(el, message) {
             alertSuccess.classList.remove('visible');
             alertError.classList.remove('visible');
-            if (type === 'success') {
-                alertSuccess.textContent = message;
-                alertSuccess.classList.add('visible');
-            } else {
-                alertError.textContent = message;
-                alertError.classList.add('visible');
-            }
+            el.textContent = message;
+            el.classList.add('visible');
+            el.scrollIntoView({ block: 'center' });
         }
 
-        function isValidEmail(email) {
-            return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-        }
-
-        // ── Password strength indicator ────────────────────────────────────
         passwordInput.addEventListener('input', () => {
             const pw = passwordInput.value;
-            let score = 0;
-            if (pw.length >= 8)  score++;
-            if (pw.length >= 12) score++;
-            if (/[A-Z]/.test(pw)) score++;
-            if (/[0-9]/.test(pw)) score++;
-            if (/[^A-Za-z0-9]/.test(pw)) score++;
-
-            const pct = (score / 5) * 100;
-            strengthBar.style.width = pct + '%';
-            strengthBar.style.background =
-                score <= 1 ? '#ff4d6d' :
-                score <= 3 ? '#ffd166' :
-                             '#00e676';
+            const score = [pw.length >= 8, pw.length >= 12, /[A-Z]/.test(pw), /[0-9]/.test(pw), /[^A-Za-z0-9]/.test(pw)]
+                .filter(Boolean).length;
+            const [text, color] = pw.length < 8 ? ['Too short', 'var(--error)']
+                : score <= 3 ? ['Fair', '#ffd166'] : ['Strong', 'var(--success)'];
+            document.getElementById('strength').hidden = !pw;
+            document.getElementById('strength-text').textContent = text;
+            const bar = document.getElementById('strength-bar');
+            bar.style.width = Math.max(score, 1) * 20 + '%';
+            bar.style.background = color;
+            // Changing the password can also settle, or cause, a mismatch below
+            if (confirmInput.value) setFieldError(confirmInput, rules[3][1]());
         });
 
-        // ── Real-time validation ───────────────────────────────────────────
-        emailInput.addEventListener('blur', () => {
-            if (!isValidEmail(emailInput.value.trim()))
-                showError(emailInput, 'email-error');
-            else
-                clearError(emailInput, 'email-error');
-        });
-
-        usernameInput.addEventListener('blur', () => {
-            if (usernameInput.value.trim().length < 3)
-                showError(usernameInput, 'username-error');
-            else
-                clearError(usernameInput, 'username-error');
-        });
-
-        passwordInput.addEventListener('blur', () => {
-            if (passwordInput.value.length < 8)
-                showError(passwordInput, 'password-error');
-            else
-                clearError(passwordInput, 'password-error');
-        });
-
-        confirmInput.addEventListener('blur', () => {
-            if (confirmInput.value !== passwordInput.value)
-                showError(confirmInput, 'confirm-error');
-            else
-                clearError(confirmInput, 'confirm-error');
-        });
-
-        // ── Form submit ────────────────────────────────────────────────────
         form.addEventListener('submit', async (e) => {
             e.preventDefault();
+            if (!validateFields(rules)) return;
 
-            const email    = emailInput.value.trim();
-            const username = usernameInput.value.trim();
-            const password = passwordInput.value;
-            const confirm  = confirmInput.value;
-
-            // Client-side validation
-            let hasError = false;
-            if (!isValidEmail(email)) {
-                showError(emailInput, 'email-error');
-                hasError = true;
-            } else {
-                clearError(emailInput, 'email-error');
-            }
-
-            if (username.length < 3) {
-                showError(usernameInput, 'username-error');
-                hasError = true;
-            } else {
-                clearError(usernameInput, 'username-error');
-            }
-
-            if (password.length < 8) {
-                showError(passwordInput, 'password-error');
-                hasError = true;
-            } else {
-                clearError(passwordInput, 'password-error');
-            }
-
-            if (confirm !== password) {
-                showError(confirmInput, 'confirm-error');
-                hasError = true;
-            } else {
-                clearError(confirmInput, 'confirm-error');
-            }
-
-            if (hasError) return;
-
-            // Submit to API
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<span class="spinner"></span>Creating account…';
-
+            setBusy(submitBtn, 'Creating account…');
             try {
                 const response = await fetch('/users/register', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ username, email, password })
+                    body: JSON.stringify({
+                        username: usernameInput.value.trim(), email: emailInput.value.trim(), password: passwordInput.value
+                    })
                 });
-
-                const data = await response.json();
+                const data = await response.json().catch(() => null);
 
                 if (response.ok) {
-                    // 201 Created
-                    showAlert('success', `✅ Account created! Welcome, ${data.username}. Redirecting to login…`);
+                    showAlert(alertSuccess, `Account created. Welcome, ${data.username}! Taking you to sign in…`);
                     form.reset();
-                    strengthBar.style.width = '0%';
-                    setTimeout(() => { window.location.href = '/login'; }, 2000);
+                    document.getElementById('strength').hidden = true;
+                    setTimeout(() => {
+                        window.location.href = '/login?registered=' + encodeURIComponent(data.username);
+                    }, 1500);
                 } else {
-                    // Server-side error (400 / 409)
-                    const msg = data.detail || 'Registration failed. Please try again.';
-                    showAlert('error', `❌ ${msg}`);
+                    showAlert(alertError, errorText(data, 'Registration failed. Please try again.'));
                 }
-
-            } catch (err) {
-                showAlert('error', '❌ Network error. Please check your connection.');
+            } catch {
+                showAlert(alertError, 'Could not reach the server. Check your connection and try again.');
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.textContent = 'Create Account';
+                setBusy(submitBtn, '');
             }
         });
     </script>

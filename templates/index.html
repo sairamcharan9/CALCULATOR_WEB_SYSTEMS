@@ -3,1401 +3,1155 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>FastAPI Web Calculator — BREAD Dashboard</title>
-    <meta name="description" content="Advanced Web Calculator with persistent calculation history, Browse, Read, Edit, Add and Delete operations.">
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <title>CalcBREAD — Calculator</title>
+    <meta name="description" content="Web calculator with saved formulas and a calculation history you can browse, edit and export.">
+    <script>
+        // The app needs a signed-in user: leave before anything is drawn
+        if (!localStorage.getItem('auth_token')) window.location.replace('/login');
+    </script>
+    {% include "_head.html" %}
     <style>
-        :root {
-            --bg-gradient: radial-gradient(circle at 100% 0%, #2a143a, #050505 50%), radial-gradient(circle at 0% 100%, #102a43, #050505 50%);
-            --glass-bg: rgba(255, 255, 255, 0.02);
-            --glass-border: rgba(255, 255, 255, 0.06);
-            --text-main: #f8fafc;
-            --text-muted: #94a3b8;
-            --btn-accent: #a78bfc;
-            --btn-accent-dark: #7b42f6;
-            --accent-gradient: linear-gradient(135deg, #a78bfc, #e879f9);
-            --input-bg: rgba(0, 0, 0, 0.3);
-            --success: #10b981;
-            --error: #ef4444;
-            --warning: #f59e0b;
-        }
-
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Outfit', sans-serif;
-            background: #050505;
-            background-image: var(--bg-gradient);
-            background-attachment: fixed;
-            color: var(--text-main);
-            height: 100vh;
-            overflow: hidden;
-            display: flex;
-            flex-direction: column;
-        }
-
-        /* ── Nav ── */
+        /* ── Header ── */
         .navbar {
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            padding: 18px 32px;
-            background: rgba(0,0,0,0.3);
-            border-bottom: 1px solid var(--glass-border);
-            backdrop-filter: blur(12px);
-            position: sticky;
-            top: 0;
-            z-index: 100;
+            position: sticky; top: 0; z-index: 10;
+            display: flex; align-items: center; justify-content: space-between; gap: 16px;
+            padding: 8px 24px; background: var(--bg); border-bottom: 1px solid var(--line);
         }
-        .navbar-brand { font-size: 20px; font-weight: 700; letter-spacing: -0.3px; }
-        .navbar-brand span { color: var(--btn-accent); }
-        .navbar-right { display: flex; align-items: center; gap: 14px; font-size: 14px; }
-        .nav-user { color: var(--text-muted); }
-        .nav-user strong { color: var(--text-main); }
-        .btn-nav {
-            padding: 8px 16px;
-            border-radius: 8px;
-            border: 1px solid var(--glass-border);
-            background: var(--glass-bg);
-            color: var(--text-main);
-            font-size: 13px;
-            font-family: inherit;
-            cursor: pointer;
-            text-decoration: none;
-            transition: background 0.2s;
-        }
-        .btn-nav:hover { background: rgba(255,255,255,0.1); }
-        .btn-nav-accent {
-            background: var(--accent-gradient);
-            color: #ffffff;
-            font-weight: 700;
-            border: none;
-            box-shadow: 0 4px 15px -3px rgba(167, 139, 252, 0.4);
-        }
-        .btn-nav-accent:hover { transform: translateY(-1px); box-shadow: 0 6px 20px -3px rgba(167, 139, 252, 0.6); }
-        #nav-auth-section { display: flex; align-items: center; gap: 10px; }
+        .navbar-brand { font-size: 20px; font-weight: 700; white-space: nowrap; }
+        .navbar-brand span { color: var(--accent); }
+        .navbar-right { display: flex; align-items: center; gap: 10px; min-width: 0; }
+        .nav-user { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .nav-user strong { color: var(--text); font-weight: 600; }
+        .navbar .btn { padding: 8px 14px; white-space: nowrap; }
 
         /* ── Layout ── */
-        .page-wrapper {
-            max-width: 1200px;
-            width: 100%;
-            margin: 0 auto;
-            padding: 24px 24px 0px;
-            flex: 1;
-            display: flex;
-            flex-direction: column;
-            overflow: hidden;
-        }
-
-        /* ── Tabs ── */
+        .page-wrapper { max-width: 1120px; margin: 0 auto; padding: 20px 24px 48px; }
         .tabs-nav {
-            display: flex;
-            gap: 10px;
-            margin-bottom: 24px;
-            border-bottom: 1px solid var(--glass-border);
-            padding-bottom: 16px;
-            justify-content: center;
+            display: grid; grid-template-columns: repeat(3, 1fr); gap: 4px;
+            max-width: 480px; margin: 0 auto 24px; padding: 4px;
+            background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius);
         }
         .tab-btn {
-            background: transparent;
-            color: var(--text-muted);
-            border: 1px solid transparent;
-            padding: 10px 20px;
-            font-size: 15px;
-            font-weight: 600;
-            border-radius: 12px;
-            cursor: pointer;
-            transition: 0.2s;
+            min-height: 44px; border: 0; border-radius: 10px; background: none; color: var(--muted);
+            font: inherit; font-weight: 600; cursor: pointer;
         }
-        .tab-btn:hover { color: var(--text-main); background: rgba(255,255,255,0.05); }
-        .tab-btn.active { background: rgba(0,210,255,0.15); color: var(--btn-accent); border-color: rgba(0,210,255,0.3); }
+        .tab-btn:hover { color: var(--text); }
+        .tab-btn.active { background: var(--surface-3); color: var(--accent); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+
+        .columns { display: grid; gap: 20px; align-items: start; }
+        .columns > * { min-width: 0; }
+        #tab-calculator .columns { grid-template-columns: minmax(0, 440px) minmax(0, 400px); justify-content: center; }
+        #tab-macros .columns { grid-template-columns: 380px minmax(0, 1fr); }
+        #tab-dashboard .columns { grid-template-columns: 260px minmax(0, 1fr); }
+        .stack { display: grid; gap: 20px; }
+
+        .card { background: var(--surface); border: 1px solid var(--line); border-radius: 20px; padding: 24px; }
+        .card-title { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; font-size: 19px; font-weight: 600; margin-bottom: 16px; }
+        .count { font-size: 14px; font-weight: 400; color: var(--muted); }
+        .empty-state { padding: 28px 12px; text-align: center; color: var(--muted); }
+        .empty-state .btn { margin-top: 14px; }
+        #recent-calcs .empty-state, .chips .empty-state { padding: 4px 0; text-align: left; }
+
+        /* ── Calculator ── */
+        .display { background: var(--bg); border: 1px solid var(--line); border-radius: var(--radius); padding: 14px 16px; margin-bottom: 16px; text-align: right; }
+        #result-expr { min-height: 22px; font-size: 15px; color: var(--muted); overflow-wrap: anywhere; }
+        #result-text { display: block; min-height: 44px; font-size: 34px; font-weight: 600; line-height: 1.3; overflow-wrap: anywhere; }
         
-        .tab-content { 
-            display: none; 
-            animation: fadeIn 0.3s;
-            flex: 1;
-            overflow: hidden;
-        }
-        .tab-content.active { 
-            display: flex;
-            flex-direction: column;
-            justify-content: flex-start;
-        }
-        
-        .dashboard-grid {
-            display: grid;
-            grid-template-columns: 340px 1fr;
-            gap: 24px;
-            align-items: start;
-            align-content: start;
-            height: auto;
-            flex: 1;
-            overflow: hidden;
-        }
-        @keyframes fadeIn { from {opacity:0; transform:translateY(5px)} to {opacity:1; transform:translateY(0)} }
+        #result-text.muted { color: var(--muted); }
+        #result-text.error { font-size: 18px; line-height: 1.4; padding-top: 9px; color: var(--error); font-weight: 500; }
+        #save-status { min-height: 21px; font-size: 14px; color: var(--muted); }
+        #save-status.saved { color: var(--success); }
+        #save-status.failed { color: var(--error); }
+        #save-btn { margin-top: 8px; }
 
-        @media (max-width: 900px) {
-            .dashboard-grid { grid-template-columns: 1fr; }
-        }
+        .operands { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 16px; }
+        .operands input { font-size: 20px; text-align: right; }
+        .operands input.target { border-color: var(--accent); box-shadow: 0 0 0 1px var(--accent); }
 
-        /* ── Cards ── */
-        .card {
-            background: var(--glass-bg);
-            backdrop-filter: blur(16px);
-            -webkit-backdrop-filter: blur(16px);
-            border: 1px solid var(--glass-border);
-            border-radius: 24px;
-            padding: 28px;
-            box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
-            display: flex;
-            flex-direction: column;
-            max-height: 100%;
-            overflow: hidden;
+        .keypad { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+        .key {
+            min-height: 52px; border: 1px solid var(--line); border-radius: 12px;
+            background: var(--surface-2); color: var(--text);
+            font: inherit; font-size: 21px; font-weight: 500; cursor: pointer;
+            touch-action: manipulation; transition: background .12s;
         }
+        .key:hover { background: var(--surface-3); }
+        .key:active { background: #3b3554; }
+        .key-util { color: var(--muted); font-size: 18px; }
+        .key-op { color: var(--accent); font-size: 25px; background: #2a2244; }
+        .key-op:hover { background: #393061; }
+        .op-btn.active { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+        .op-btn.active small { color: inherit; }
+        .more-ops { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-top: 16px; }
+        .more-ops .key { font-size: 17px; padding: 6px 4px; line-height: 1.25; }
+        .more-ops small { display: block; font-size: 13px; font-weight: 400; color: var(--muted); }
+        .keyboard-tip { margin-top: 14px; }
+        @media (pointer: coarse), (max-width: 640px) { .keyboard-tip { display: none; } }
 
-        .card-title {
-            font-size: 18px;
-            font-weight: 600;
-            margin-bottom: 20px;
-            display: flex;
-            align-items: center;
-            gap: 8px;
-            border-bottom: 1px solid var(--glass-border);
-            padding-bottom: 14px;
-        }
-        .card-title .emoji { font-size: 20px; }
+        .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+        .chips .btn { max-width: 100%; color: var(--accent); overflow-wrap: anywhere; }
+        .recent { list-style: none; }
+        .recent li { display: flex; justify-content: space-between; gap: 16px; padding: 10px 0; border-top: 1px solid var(--line); }
+        .recent li:first-child { border-top: 0; padding-top: 0; }
+        .recent span { color: var(--muted); overflow-wrap: anywhere; }
+        .recent strong { font-weight: 600; text-align: right; overflow-wrap: anywhere; }
 
-        /* ── Inputs ── */
-        label {
-            display: block;
-            font-size: 12px;
-            font-weight: 500;
-            color: var(--text-muted);
-            margin-bottom: 6px;
-            text-transform: uppercase;
-            letter-spacing: 0.04em;
-        }
+        /* ── Tables ── */
+        .toolbar { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+        table { width: 100%; border-collapse: collapse; }
+        th { padding: 8px 10px; text-align: left; font-size: 14px; font-weight: 500; color: var(--muted); border-bottom: 1px solid var(--line); }
+        td { padding: 10px; border-bottom: 1px solid var(--line); overflow-wrap: anywhere; }
+        tbody tr:last-child td { border-bottom: 0; }
+        tbody tr[data-id]:hover { background: var(--surface-2); }
+        .num { text-align: right; font-variant-numeric: tabular-nums; }
+        .cell-id { color: var(--muted); font-size: 14px; }
+        .type-badge { display: inline-block; padding: 3px 9px; border-radius: 7px; font-size: 13px; font-weight: 600; background: #2a2244; color: var(--accent); }
+        .result-val { font-weight: 600; }
+        .actions-cell { width: 1%; white-space: nowrap; }
+        .actions-cell .btn { padding: 8px 12px; font-size: 14px; }
+        .cell-name { font-weight: 600; color: var(--accent); }
+        code { font-family: ui-monospace, Consolas, monospace; font-size: 14px; overflow-wrap: anywhere; }
 
-        input, select {
-            width: 100%;
-            padding: 12px 14px;
-            border: 1px solid var(--glass-border);
-            border-radius: 10px;
-            background: var(--input-bg);
-            color: var(--text-main);
-            font-size: 16px;
-            font-family: 'Outfit', sans-serif;
-            font-weight: 500;
-            outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
-        }
-        input:focus, select:focus {
-            border-color: var(--btn-accent);
-            box-shadow: 0 0 0 3px rgba(0,210,255,0.12);
-        }
-        select option { background: #1a2a35; }
+        .stats { display: grid; gap: 16px; margin-bottom: 20px; }
+        .stats dt { font-size: 14px; color: var(--muted); }
+        .stats dd { font-size: 22px; font-weight: 600; overflow-wrap: anywhere; }
 
-        .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 14px; }
-        .form-group { margin-bottom: 14px; }
+        /* ── Formula builder ── */
+        .title-action { border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; min-height: 40px; margin: -10px 0; }
+        fieldset { border: 0; border-top: 1px solid var(--line); padding-top: 16px; margin-bottom: 16px; }
+        legend { float: left; width: 100%; font-weight: 500; font-size: 15px; margin-bottom: 8px; }
+        .var-row { clear: both; display: grid; grid-template-columns: 1fr 1.4fr; gap: 8px; margin-bottom: 8px; }
+        details { margin-bottom: 18px; color: var(--muted); font-size: 15px; }
+        summary { cursor: pointer; color: var(--accent); min-height: 40px; display: flex; align-items: center; }
+        summary::before { content: '▸'; margin-right: 8px; }
+        details[open] summary::before { content: '▾'; }
+        #macro-test-res { margin-bottom: 14px; font-weight: 600; overflow-wrap: anywhere; }
+        .button-row { display: flex; gap: 8px; }
+        .button-row .btn { flex: 1; }
+        .button-row .btn-primary { flex: 2; }
 
-        /* ── Buttons ── */
-        .btn {
-            padding: 10px 18px;
-            border-radius: 10px;
-            border: 1px solid var(--glass-border);
-            background: var(--glass-bg);
-            color: var(--text-main);
-            font-size: 14px;
-            font-family: inherit;
-            cursor: pointer;
-            transition: background 0.2s, transform 0.15s;
-        }
-        .btn:hover { background: rgba(255,255,255,0.1); transform: translateY(-1px); }
-        .btn:active { transform: translateY(0); }
-        .btn:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+        .success { color: var(--success); }
+        .error { color: var(--error); }
 
-        .btn-primary {
-            background: var(--accent-gradient);
-            color: #ffffff;
-            font-weight: 700;
-            border: none;
-            box-shadow: 0 6px 16px -4px rgba(167, 139, 252, 0.4);
-            letter-spacing: 0.02em;
+        /* ── Dialogs ── */
+        dialog {
+            margin: auto; width: calc(100% - 32px); max-width: 440px; max-height: calc(100dvh - 32px); overflow-y: auto;
+            background: var(--surface); color: var(--text); border: 1px solid var(--line-strong); border-radius: 20px;
         }
-        .btn-primary:hover { opacity: 0.9; box-shadow: 0 8px 20px -4px rgba(167, 139, 252, 0.6); }
-
-        .btn-success { background: rgba(0,230,118,0.15); border-color: rgba(0,230,118,0.3); color: var(--success); }
-        .btn-danger  { background: rgba(255,77,109,0.12); border-color: rgba(255,77,109,0.3); color: var(--error); }
-        .btn-warning { background: rgba(255,183,77,0.12); border-color: rgba(255,183,77,0.3); color: var(--warning); }
-        .btn-sm { padding: 6px 12px; font-size: 12px; border-radius: 7px; }
-
-        /* ── Operation & Numpad Grids ── */
-        .calc-unified-grid {
-            display: grid;
-            grid-template-columns: repeat(6, 1fr);
-            gap: 12px;
-            margin-bottom: 8px;
-        }
-        .numpad-btn {
-            background: rgba(255,255,255,0.05);
-            border: 1px solid var(--glass-border);
-            color: var(--text-main);
-            padding: 14px;
-            font-size: 18px;
-            font-weight: 500;
-            border-radius: 40px;
-            cursor: pointer;
-            transition: all 0.2s;
-        }
-        .numpad-btn:hover { background: rgba(255,255,255,0.1); transform: scale(1.05); }
-        .op-btn {
-            padding: 14px 8px;
-            font-size: 16px;
-            border-radius: 40px;
-            border: 1px solid var(--glass-border);
-            background: rgba(0,0,0,0.3);
-            color: var(--text-muted);
-            cursor: pointer;
-            transition: all 0.2s;
-            font-family: inherit;
-        }
-        .op-btn:hover { background: rgba(255,255,255,0.1); color: var(--text-main); transform: scale(1.05); }
-        .op-btn.active { background: rgba(167, 139, 252, 0.2); border-color: rgba(167, 139, 252, 0.5); color: var(--btn-accent); box-shadow: 0 0 12px rgba(167, 139, 252, 0.3); }
-        .btn-calc-action { background: #a78bfc; color: #1a1a1a; font-weight: 700; border: none; }
-        .btn-calc-action:hover { background: #bba4fd; color: #1a1a1a; transform: scale(1.05); }
-
-        /* ── Result Box ── */
-        .result-box {
-            margin-top: 10px;
-            padding: 18px;
-            border-radius: 12px;
-            background: var(--input-bg);
-            border: 1px solid var(--glass-border);
-            min-height: 60px;
-            display: flex;
-            align-items: center;
-            justify-content: space-between;
-            gap: 12px;
-        }
-        #result-text { font-size: 22px; font-weight: 600; word-break: break-all; }
-        .success { color: var(--success) !important; }
-        .error   { color: var(--error) !important; }
-        .muted   { color: #666; font-size: 16px !important; font-weight: 400 !important; }
-
-        /* ── Calculations Table ── */
-        .calc-table-wrap { 
-            overflow-y: auto; 
-            flex: 1;
-        }
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            font-size: 13px;
-        }
-        th {
-            padding: 12px 14px;
-            text-align: left;
-            font-size: 12px;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: 0.08em;
-            color: var(--btn-accent);
-            border-bottom: 1px solid var(--glass-border);
-        }
-        td {
-            padding: 14px 14px;
-            border-bottom: 1px solid rgba(255,255,255,0.03);
-            transition: background 0.15s;
-        }
-        tr:hover td { background: rgba(255,255,255,0.03); }
-        .type-badge {
-            display: inline-block;
-            padding: 4px 10px;
-            border-radius: 6px;
-            font-size: 11px;
-            font-weight: 700;
-            background: rgba(167, 139, 252, 0.12);
-            color: var(--btn-accent);
-            border: 1px solid rgba(167, 139, 252, 0.25);
-        }
-        .result-val { font-weight: 600; color: var(--success); }
-        .actions-cell { display: flex; gap: 6px; }
-        .empty-state { padding: 40px; text-align: center; color: var(--text-muted); font-size: 14px; }
-
-        /* ── Memory & History ── */
-        .memory-section { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
-        .memory-btns { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 8px; }
-        .history-list { display: flex; flex-direction: column; gap: 6px; max-height: 180px; overflow-y: auto; }
-        .history-item { background: rgba(0,0,0,0.2); padding: 8px 12px; border-radius: 8px; color: #ccc; font-size: 13px; }
-
-        /* ── Auth banner ── */
-        .auth-banner {
-            padding: 20px;
-            background: rgba(255,183,77,0.08);
-            border: 1px solid rgba(255,183,77,0.25);
-            border-radius: 12px;
-            color: var(--warning);
-            font-size: 14px;
-            text-align: center;
-            margin-bottom: 16px;
-        }
-        .auth-banner a { color: var(--btn-accent); font-weight: 600; text-decoration: none; }
-
-        /* ── Modal ── */
-        .modal-overlay {
-            position: fixed; inset: 0;
-            background: rgba(0,0,0,0.7);
-            backdrop-filter: blur(4px);
-            z-index: 500;
-            display: none;
-            align-items: center;
-            justify-content: center;
-        }
-        .modal-overlay.open { display: flex; }
-        .modal {
-            background: #1a2d3a;
-            border: 1px solid var(--glass-border);
-            border-radius: 20px;
-            padding: 32px;
-            width: 100%;
-            max-width: 420px;
-            box-shadow: 0 40px 80px rgba(0,0,0,0.6);
-            animation: slideUp 0.3s cubic-bezier(0.16,1,0.3,1);
-        }
-        @keyframes slideUp {
-            from { opacity:0; transform:translateY(20px); }
-            to   { opacity:1; transform:translateY(0); }
-        }
-        .modal-title { font-size: 18px; font-weight: 700; margin-bottom: 22px; }
-        .modal-footer { display: flex; gap: 10px; margin-top: 22px; justify-content: flex-end; }
+        dialog::backdrop { background: rgba(5, 4, 10, .75); }
+        .modal-body { padding: 24px; }
+        .modal-body h2 { font-size: 20px; font-weight: 600; margin-bottom: 18px; }
+        .modal-body h3 { font-size: 17px; font-weight: 600; margin-bottom: 14px; }
+        .modal-body hr { border: 0; border-top: 1px solid var(--line); margin: 24px 0 20px; }
+        .modal-footer { display: flex; justify-content: flex-end; gap: 10px; margin-top: 20px; }
 
         /* ── Toast ── */
         .toast {
-            position: fixed;
-            bottom: 28px; right: 28px;
-            padding: 14px 20px;
-            border-radius: 12px;
-            font-size: 14px;
-            font-weight: 500;
-            z-index: 1000;
-            opacity: 0;
-            transform: translateY(10px);
-            transition: opacity 0.3s, transform 0.3s;
-            pointer-events: none;
-            max-width: 340px;
+            display: none; position: fixed; inset: auto auto 24px 50%; transform: translateX(-50%); z-index: 20;
+            width: max-content; max-width: calc(100% - 32px); padding: 12px 18px; border-radius: 12px; border: 1px solid;
+            font-weight: 500; overflow-wrap: anywhere; pointer-events: none;
         }
-        .toast.show { opacity: 1; transform: translateY(0); }
-        .toast-success { background: rgba(0,230,118,0.15); border: 1px solid rgba(0,230,118,0.35); color: var(--success); }
-        .toast-error   { background: rgba(255,77,109,0.15); border: 1px solid rgba(255,77,109,0.35); color: var(--error); }
+        .toast.show { display: block; }
+        .toast-success { background: var(--success-bg); border-color: var(--success); color: var(--success); }
+        .toast-error { background: var(--error-bg); border-color: var(--error); color: var(--error); }
 
-        /* Spinner */
-        .spinner {
-            display: inline-block; width:14px; height:14px;
-            border: 2px solid rgba(10,22,40,0.3);
-            border-top-color: #0a1628;
-            border-radius: 50%;
-            animation: spin 0.7s linear infinite;
-            vertical-align: middle;
-            margin-right: 5px;
+        /* ── Narrow screens: one column, table rows become cards ── */
+        @media (max-width: 900px) {
+            #tab-calculator .columns { grid-template-columns: minmax(0, 480px); }
+            #tab-macros .columns, #tab-dashboard .columns { grid-template-columns: minmax(0, 1fr); }
+            .stats { grid-template-columns: 1fr 1fr; }
+            .stats div:last-child { grid-column: span 2; }
         }
-        @keyframes spin { to { transform: rotate(360deg); } }
+        @media (max-width: 640px) {
+            .navbar { padding: 6px 16px; }
+            .nav-user { display: none !important; }
+            .page-wrapper { padding: 12px 12px 40px; }
+            .tabs-nav { margin-bottom: 12px; }
+            .card { padding: 16px; }
+            .stack, .columns { gap: 12px; }
 
-        /* Validation error */
-        .field-error { font-size: 12px; color: var(--error); margin-top: 4px; display: none; }
-        .field-error.visible { display: block; }
-        input.invalid { border-color: var(--error); }
+            thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+            table, tbody { display: block; }
+            tr { display: block; }
+            tr[data-id] { padding: 14px 0; border-bottom: 1px solid var(--line); }
+            tbody tr[data-id]:last-child { border-bottom: 0; padding-bottom: 0; }
+            tbody tr[data-id]:hover { background: none; }
+            td { display: block; padding: 0; border: 0; }
+            #calc-tbody tr[data-id] { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+            #calc-tbody .num { text-align: left; }
+            #calc-tbody .cell-id { order: 1; margin-left: auto; }
+            #calc-tbody .result-val { order: 2; flex-basis: 100%; font-size: 21px; }
+            #calc-tbody .result-val::before { content: '= '; color: var(--muted); font-weight: 400; }
+            #macros-tbody tr[data-id] { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 4px 16px; }
+            #macros-tbody .cell-name { grid-area: 1 / 1; }
+            #macros-tbody td:nth-child(2) { grid-area: 2 / 1; }
+            #macros-tbody .actions-cell { grid-area: 1 / 2 / span 2; width: auto; margin: 0; }
+            .actions-cell { order: 3; width: 100%; flex-basis: 100%; display: flex; gap: 8px; margin-top: 8px; }
+            .actions-cell .btn { flex: 1; }
+        }
     </style>
 </head>
 <body>
 
-<!-- ── Navbar ── -->
-<nav class="navbar">
+<header class="navbar">
     <div class="navbar-brand">🧮 <span>Calc</span>BREAD</div>
-    <div id="nav-auth-section" class="navbar-right">
-        <span class="nav-user" id="nav-username-display" style="display:none">
-            Logged in as <strong id="nav-username-text"></strong>
-        </span>
-        <button class="btn-nav" id="nav-profile-btn" style="display:none" onclick="openProfileModal()">Profile</button>
-        <a href="/login" class="btn-nav btn-nav-accent" id="nav-login-btn">Sign In</a>
-        <button class="btn-nav" id="nav-logout-btn" style="display:none" onclick="handleLogout()">Log Out</button>
+    <div class="navbar-right">
+        <span class="nav-user" id="nav-username-display">Signed in as <strong id="nav-username-text"></strong></span>
+        <button class="btn" id="nav-profile-btn" onclick="openProfileModal()">Profile</button>
+        <button class="btn" id="nav-logout-btn" onclick="handleLogout()">Log out</button>
     </div>
-</nav>
+</header>
 
-<!-- ── Main Layout ── -->
-<div class="page-wrapper">
+<main class="page-wrapper">
 
-    <div class="tabs-nav">
-        <button class="tab-btn active" id="tab-btn-calculator" onclick="switchTab('calculator')">🔢 Calculator</button>
-        <button class="tab-btn" id="tab-btn-macros" onclick="switchTab('macros')">🧬 Formulae</button>
-        <button class="tab-btn" id="tab-btn-dashboard" onclick="switchTab('dashboard')">📊 Dashboard & History</button>
+    <div class="tabs-nav" role="tablist" aria-label="Sections">
+        <button class="tab-btn active" role="tab" id="tab-btn-calculator" aria-controls="tab-calculator" aria-selected="true" onclick="switchTab('calculator')">Calculator</button>
+        <button class="tab-btn" role="tab" id="tab-btn-macros" aria-controls="tab-macros" aria-selected="false" tabindex="-1" onclick="switchTab('macros')">Formulas</button>
+        <button class="tab-btn" role="tab" id="tab-btn-dashboard" aria-controls="tab-dashboard" aria-selected="false" tabindex="-1" onclick="switchTab('dashboard')">History</button>
     </div>
 
-    <!-- TAB: Calculator Panel -->
-    <div id="tab-calculator" class="tab-content active">
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(420px, 1fr)); gap: 24px; max-width: 960px; margin: 0 auto; width: 100%; align-items: start; padding-bottom: 24px;">
-            
-            <!-- LEFT Side: Calculator & Results -->
-            <div style="display: flex; flex-direction: column; gap: 24px; width: 100%;">
-                <!-- Calculator Panel Card -->
-                <div class="card" style="width: 100%; padding: 32px; display: flex; flex-direction: column; justify-content: flex-start; overflow: visible;">
-                    <div class="card-title" style="justify-content: center; border-bottom: none; margin-bottom: 12px; font-size: 22px; flex-shrink: 0;"><span class="emoji">🔢</span> Calculator</div>
+    <!-- ── Calculator ── -->
+    <section id="tab-calculator" class="tab-content active" role="tabpanel" aria-labelledby="tab-btn-calculator">
+        <div class="columns">
+            <div class="card">
+                <div class="display">
+                    <div aria-live="polite">
+                        <div id="result-expr"></div>
+                        <span id="result-text" class="muted">0</span>
+                    </div>
+                    <div id="save-status" role="status">Enter two numbers, then choose an operation.</div>
+                    <button class="btn" id="save-btn" onclick="saveCalculation(unsaved)" hidden>Try saving again</button>
+                </div>
 
+                <div class="operands">
                     <div>
-                        <div class="form-row" style="margin-bottom: 24px; gap: 16px;">
-                            <input type="number" id="a" placeholder="Number A" step="any" aria-label="First operand" style="font-size: 22px; text-align: center; padding: 14px; border-radius: 20px; font-weight: 300; background: rgba(0,0,0,0.4);">
-                            <input type="number" id="b" placeholder="Number B" step="any" aria-label="Second operand" style="font-size: 22px; text-align: center; padding: 14px; border-radius: 20px; font-weight: 300; background: rgba(0,0,0,0.4);">
-                        </div>
-
-                        <div class="calc-unified-grid">
-                            <!-- Row 1 -->
-                            <button class="op-btn" id="op-power"      onclick="calculate('power', this)">a^b</button>
-                            <button class="op-btn" id="op-root"       onclick="calculate('root', this)">b√a</button>
-                            <button class="numpad-btn" onclick="insertNum('7')">7</button>
-                            <button class="numpad-btn" onclick="insertNum('8')">8</button>
-                            <button class="numpad-btn" onclick="insertNum('9')">9</button>
-                            <button class="op-btn" id="op-divide"     style="background: rgba(167, 139, 252, 0.1); color: var(--btn-accent);" onclick="calculate('divide', this)">÷</button>
-                            
-                            <!-- Row 2 -->
-                            <button class="op-btn" id="op-modulus"    onclick="calculate('modulus', this)">a % b</button>
-                            <button class="op-btn" id="op-int_divide" onclick="calculate('int_divide', this)">a // b</button>
-                            <button class="numpad-btn" onclick="insertNum('4')">4</button>
-                            <button class="numpad-btn" onclick="insertNum('5')">5</button>
-                            <button class="numpad-btn" onclick="insertNum('6')">6</button>
-                            <button class="op-btn" id="op-multiply"   style="background: rgba(167, 139, 252, 0.1); color: var(--btn-accent);" onclick="calculate('multiply', this)">×</button>
-                            
-                            <!-- Row 3 -->
-                            <button class="op-btn" id="op-percent"    onclick="calculate('percent', this)">%</button>
-                            <button class="op-btn" id="op-abs_diff"   onclick="calculate('abs_diff', this)">|a-b|</button>
-                            <button class="numpad-btn" onclick="insertNum('1')">1</button>
-                            <button class="numpad-btn" onclick="insertNum('2')">2</button>
-                            <button class="numpad-btn" onclick="insertNum('3')">3</button>
-                            <button class="op-btn" id="op-subtract"   style="background: rgba(167, 139, 252, 0.1); color: var(--btn-accent);" onclick="calculate('subtract', this)">−</button>
-
-                            <!-- Row 4 -->
-                            <button class="numpad-btn" style="grid-column: span 2; color: var(--error);" onclick="clearInputs()">AC</button>
-                            <button class="numpad-btn" onclick="insertNum('0')">0</button>
-                            <button class="numpad-btn" onclick="insertNum('.')">.</button>
-                            <button class="op-btn btn-calc-action" id="op-add" onclick="calculate('add', this)" style="grid-column: span 2;">+</button>
-                        </div>
+                        <label for="a">Number A</label>
+                        <input type="text" inputmode="decimal" id="a" class="target" data-error="a-error" autocomplete="off" enterkeyhint="next">
+                        <div class="field-error" id="a-error" role="alert"></div>
+                    </div>
+                    <div>
+                        <label for="b">Number B</label>
+                        <input type="text" inputmode="decimal" id="b" data-error="b-error" autocomplete="off" enterkeyhint="go">
+                        <div class="field-error" id="b-error" role="alert"></div>
                     </div>
                 </div>
 
-                <!-- Computation Result Card -->
-                <div class="card" style="width: 100%; display: flex; flex-direction: column; justify-content: center; align-items: center; border: 1px dashed rgba(167, 139, 252, 0.3); background: rgba(0,0,0,0.2); text-align: center; padding: 32px;">
-                    <div style="font-size: 14px; text-transform: uppercase; color: var(--btn-accent); margin-bottom: 24px; letter-spacing: 0.15em; font-weight: 600;">Computation Result</div>
-                    <div class="result-box" style="margin-top:0; width: 100%; border: none; background: transparent; flex-direction: column; gap: 24px; padding: 0;">
-                        <span id="result-text" class="muted" style="font-size: 48px; line-height: 1.2;">Ready…</span>
-                        <button class="btn btn-success" id="save-btn" onclick="saveCalculation()" style="display:none; padding: 14px 28px; font-size: 16px; font-weight: 700; border-radius: 12px; box-shadow: 0 8px 20px -6px rgba(16, 185, 129, 0.4);">
-                            💾 Save to Database
-                        </button>
-                        <div id="save-error" class="field-error" style="margin-top:8px"></div>
-                    </div>
+                <div class="keypad">
+                    <button class="key key-util" onclick="clearInputs()" aria-label="Clear all">AC</button>
+                    <button class="key key-util" onclick="toggleSign()" aria-label="Change sign">±</button>
+                    <button class="key key-util" onclick="backspace()" aria-label="Delete last digit">⌫</button>
+                    <button class="key key-op op-btn" id="op-divide" onclick="calculate('divide')" aria-label="Divide">÷</button>
+
+                    <button class="key" onclick="insertNum('7')">7</button>
+                    <button class="key" onclick="insertNum('8')">8</button>
+                    <button class="key" onclick="insertNum('9')">9</button>
+                    <button class="key key-op op-btn" id="op-multiply" onclick="calculate('multiply')" aria-label="Multiply">×</button>
+
+                    <button class="key" onclick="insertNum('4')">4</button>
+                    <button class="key" onclick="insertNum('5')">5</button>
+                    <button class="key" onclick="insertNum('6')">6</button>
+                    <button class="key key-op op-btn" id="op-subtract" onclick="calculate('subtract')" aria-label="Subtract">−</button>
+
+                    <button class="key" onclick="insertNum('1')">1</button>
+                    <button class="key" onclick="insertNum('2')">2</button>
+                    <button class="key" onclick="insertNum('3')">3</button>
+                    <button class="key key-op op-btn" id="op-add" onclick="calculate('add')" aria-label="Add" style="grid-row: span 2">+</button>
+
+                    <button class="key" onclick="insertNum('0')" style="grid-column: span 2">0</button>
+                    <button class="key" onclick="insertNum('.')" aria-label="Decimal point">.</button>
                 </div>
+
+                <div class="more-ops">
+                    <button class="key op-btn" id="op-power" onclick="calculate('power')">a<sup>b</sup><small>Power</small></button>
+                    <button class="key op-btn" id="op-root" onclick="calculate('root')"><sup>b</sup>√a<small>Root</small></button>
+                    <button class="key op-btn" id="op-percent" onclick="calculate('percent')">%<small>A as % of B</small></button>
+                    <button class="key op-btn" id="op-modulus" onclick="calculate('modulus')">a mod b<small>Remainder</small></button>
+                    <button class="key op-btn" id="op-int_divide" onclick="calculate('int_divide')">a // b<small>Whole part</small></button>
+                    <button class="key op-btn" id="op-abs_diff" onclick="calculate('abs_diff')">|a−b|<small>Difference</small></button>
+                </div>
+                <p class="hint keyboard-tip">Keyboard: type a number, press + − * or /, type the next one, then Enter.</p>
             </div>
 
-            <!-- RIGHT Side: Dynamic Custom Formulae -->
-            <div class="card" style="width: 100%; padding: 24px; align-self: start;">
-                <div style="font-size: 12px; text-transform: uppercase; color: var(--btn-accent); margin-bottom: 12px; letter-spacing: 0.1em; font-weight: 600;">⚡ Custom Formulae</div>
-                <div id="calculator-macros-container" style="display: flex; flex-wrap: wrap; gap: 8px;">
-                    <div class="empty-state" style="padding: 10px; font-size: 13px;">No macros available. Create one in the 🧬 Formulae tab!</div>
+            <div class="stack">
+                <div class="card">
+                    <h2 class="card-title">Your formulas</h2>
+                    <div id="calculator-macros-container" class="chips"><div class="empty-state">Loading…</div></div>
+                </div>
+                <div class="card">
+                    <h2 class="card-title">Recent</h2>
+                    <div id="recent-calcs"><div class="empty-state">Loading…</div></div>
                 </div>
             </div>
-
         </div>
-    </div>
+    </section>
 
-    <!-- TAB: Dashboard -->
-    <div id="tab-dashboard" class="tab-content">
-        <div class="dashboard-grid">
-            <!-- Analytics & Reporting Dashboard -->
-            <div class="card" id="analytics-panel" style="display:none">
-                <div class="card-title"><span class="emoji">📈</span> Usage Statistics</div>
-                <div class="stats-grid" style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
-                    <div class="stat-box" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 10px; text-align: center;">
-                        <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Total Calcs</div>
-                        <div id="stat-total" style="font-size: 20px; font-weight: 700; color: var(--btn-accent);">0</div>
-                    </div>
-                    <div class="stat-box" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 10px; text-align: center;">
-                        <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Favorite Op</div>
-                        <div id="stat-favorite" style="font-size: 20px; font-weight: 700; color: var(--success);">-</div>
-                    </div>
-                    <div class="stat-box" style="background: rgba(0,0,0,0.2); padding: 12px; border-radius: 10px; text-align: center; grid-column: span 2;">
-                        <div style="font-size: 11px; text-transform: uppercase; color: var(--text-muted); margin-bottom: 4px;">Sum of All Results</div>
-                        <div id="stat-sum" style="font-size: 18px; font-weight: 700; color: var(--text-main);">0.0</div>
-                    </div>
-                </div>
-                <button class="btn btn-sm" style="width: 100%; margin-top: 12px;" onclick="loadStats()">🔄 Refresh Stats</button>
-            </div>
-
-            <!-- RIGHT: BREAD Dashboard -->
-            <div class="card" style="align-self:start">
-                <div class="card-title"><span class="emoji">📊</span> My Calculations <span style="font-size:12px; color:var(--text-muted); font-weight:400; margin-left:auto" id="calc-count"></span></div>
-
-                <div id="auth-banner" class="auth-banner" style="display:none">
-                    ⚠️ You are not signed in. <a href="/login">Sign in</a> to browse, save, edit, and delete calculations.
-                </div>
-
-                <div style="display:flex; gap:8px; margin-bottom:16px;">
-            <button class="btn btn-sm btn-primary" onclick="loadCalculations()" id="browse-btn">🔄 Refresh</button>
-            <button class="btn btn-sm btn-success" onclick="exportCSV()" id="export-csv-btn" style="display:none;">📥 Export CSV</button>
-        </div>
-
-        <div class="calc-table-wrap">
-            <table id="calc-table" aria-label="My calculations table">
-                <thead>
-                    <tr>
-                        <th>ID</th>
-                        <th>A</th>
-                        <th>Op</th>
-                        <th>B</th>
-                        <th>Result</th>
-                        <th>Actions</th>
-                    </tr>
-                </thead>
-                <tbody id="calc-tbody">
-                    <tr><td colspan="6"><div class="empty-state">Sign in to view your calculations.</div></td></tr>
-                </tbody>
-            </table>
-        </div>
-    </div>
-</div> <!-- End Dashboard Grid -->
-</div> <!-- End Dashboard Tab -->
-
-    <!-- TAB: Dynamic User-Defined Formula Macros -->
-    <div id="tab-macros" class="tab-content">
-        <div class="dashboard-grid" style="grid-template-columns: 400px 1fr; align-content: start;">
-            <!-- Left: Formula Builder Panel -->
-            <div class="card" style="align-self: start;">
-                <div class="card-title"><span class="emoji">🛠️</span> Formula Builder</div>
-                <p style="font-size: 13px; color: var(--text-muted); margin-bottom: 16px;">
-                    Define complex custom formulas using standard operation names (e.g., <code>add</code>, <code>power</code>, <code>root</code>) and variables.
-                </p>
+    <!-- ── Formulas ── -->
+    <section id="tab-macros" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-macros">
+        <div class="columns">
+            <form class="card" id="macro-form" novalidate>
+                <h2 class="card-title">New formula <button type="button" class="title-action" onclick="fillExample()">Use an example</button></h2>
                 <div class="form-group">
-                    <label for="macro-name-input">Formula Name</label>
-                    <input type="text" id="macro-name-input" placeholder="e.g., hypotenuse" value="hypotenuse">
+                    <label for="macro-name-input">Name</label>
+                    <input type="text" id="macro-name-input" data-error="macro-name-error" placeholder="hypotenuse" autocomplete="off" autocapitalize="none">
+                    <div class="field-error" id="macro-name-error"></div>
                 </div>
                 <div class="form-group">
-                    <label for="macro-expr-input">Expression String</label>
-                    <input type="text" id="macro-expr-input" placeholder="e.g., root(add(power(a, 2), power(b, 2)), 2)" value="root(add(power(a, 2), power(b, 2)), 2)">
+                    <label for="macro-expr-input">Formula</label>
+                    <input type="text" id="macro-expr-input" data-error="macro-expr-error" placeholder="add(power(a, 2), b)" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false">
+                    <div class="field-error" id="macro-expr-error"></div>
+                    <p class="hint">On the Calculator, <code>a</code> and <code>b</code> are Number A and Number B.</p>
                 </div>
+                <details>
+                    <summary>Operations you can use</summary>
+                    <code>add, subtract, multiply, divide, power, root, modulus, int_divide, percent, abs_diff</code>
+                </details>
 
-                <div style="border-top: 1px solid var(--glass-border); margin: 16px 0 12px; padding-top: 12px;">
-                    <label>Test Variables (Optional)</label>
-                    <div class="form-row" style="margin-bottom: 8px;">
-                        <input type="text" id="macro-test-var1-name" placeholder="Var Name (e.g. a)" value="a" style="font-size: 14px; padding: 8px;">
-                        <input type="number" id="macro-test-var1-val" placeholder="Value" value="3" style="font-size: 14px; padding: 8px;">
+                <fieldset>
+                    <legend>Try it with these values</legend>
+                    <div class="var-row">
+                        <input type="text" id="macro-test-var1-name" value="a" aria-label="First variable name" autocomplete="off" autocapitalize="none">
+                        <input type="text" inputmode="decimal" id="macro-test-var1-val" value="3" aria-label="First variable value" autocomplete="off">
                     </div>
-                    <div class="form-row" style="margin-bottom: 12px;">
-                        <input type="text" id="macro-test-var2-name" placeholder="Var Name (e.g. b)" value="b" style="font-size: 14px; padding: 8px;">
-                        <input type="number" id="macro-test-var2-val" placeholder="Value" value="4" style="font-size: 14px; padding: 8px;">
+                    <div class="var-row">
+                        <input type="text" id="macro-test-var2-name" value="b" aria-label="Second variable name" autocomplete="off" autocapitalize="none">
+                        <input type="text" inputmode="decimal" id="macro-test-var2-val" value="4" aria-label="Second variable value" autocomplete="off">
                     </div>
-                </div>
+                </fieldset>
 
-                <div id="macro-test-res" style="margin-bottom: 14px; font-size: 14px; font-weight: 600; color: var(--btn-accent); display: none;"></div>
+                <div id="macro-test-res" role="status" hidden></div>
 
-                <div style="display: flex; gap: 8px;">
-                    <button class="btn btn-warning" style="flex: 1;" onclick="testMacroExpression()">⚡ Test</button>
-                    <button class="btn btn-primary" style="flex: 2;" onclick="saveMacroExpression()">💾 Save Macro</button>
+                <div class="button-row">
+                    <button type="button" class="btn" id="macro-test-btn" onclick="testMacroExpression()">Test</button>
+                    <button type="submit" class="btn btn-primary" id="macro-save-btn">Save formula</button>
                 </div>
-            </div>
+            </form>
 
-            <!-- Right: Stored Macros List -->
-            <div class="card" style="align-self: start;">
-                <div class="card-title"><span class="emoji">🗄️</span> Stored Macros</div>
-                <div class="calc-table-wrap">
-                    <table aria-label="Stored macros table">
-                        <thead>
-                            <tr>
-                                <th>Name</th>
-                                <th>Expression</th>
-                                <th style="width: 80px;">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="macros-tbody">
-                            <tr><td colspan="3"><div class="empty-state">Loading macros...</div></td></tr>
-                        </tbody>
-                    </table>
-                </div>
+            <div class="card">
+                <h2 class="card-title">Saved formulas</h2>
+                <table aria-label="Saved formulas">
+                    <thead><tr><th>Name</th><th>Formula</th><th>Actions</th></tr></thead>
+                    <tbody id="macros-tbody"><tr><td colspan="3"><div class="empty-state">Loading…</div></td></tr></tbody>
+                </table>
             </div>
         </div>
-    </div> <!-- End Macros Tab -->
-</div> <!-- End Page Wrapper -->
-    <!-- Modals -->
-    <!-- Edit Calculation Modal -->
-    <div class="modal-overlay" id="edit-modal" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
-    <div class="modal">
-        <div class="modal-title" id="edit-modal-title">✏️ Edit Calculation</div>
+    </section>
 
-        <input type="hidden" id="edit-calc-id">
+    <!-- ── History ── -->
+    <section id="tab-dashboard" class="tab-content" role="tabpanel" aria-labelledby="tab-btn-dashboard">
+        <div class="columns">
+            <div class="card" id="analytics-panel">
+                <h2 class="card-title">Summary</h2>
+                <dl class="stats">
+                    <div><dt>Calculations</dt><dd id="stat-total">–</dd></div>
+                    <div><dt>Most used</dt><dd id="stat-favorite">–</dd></div>
+                    <div><dt>Sum of all results</dt><dd id="stat-sum">–</dd></div>
+                </dl>
+                <button class="btn btn-block" onclick="loadStats()">Refresh stats</button>
+            </div>
 
-        <div class="form-row">
-            <div class="form-group" style="margin:0">
+            <div class="card">
+                <h2 class="card-title">My calculations <span class="count" id="calc-count"></span></h2>
+                <div class="toolbar">
+                    <button class="btn" onclick="loadCalculations()" id="browse-btn">Refresh</button>
+                    <button class="btn" onclick="exportCSV()" id="export-csv-btn" hidden>Export CSV</button>
+                </div>
+                <table id="calc-table" aria-label="My calculations">
+                    <thead>
+                        <tr><th>No.</th><th class="num">A</th><th>Operation</th><th class="num">B</th><th class="num">Result</th><th>Actions</th></tr>
+                    </thead>
+                    <tbody id="calc-tbody"><tr><td colspan="6"><div class="empty-state">Loading…</div></td></tr></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+</main>
+
+<!-- ── Edit dialog ── -->
+<dialog id="edit-modal" aria-labelledby="edit-modal-title">
+    <form class="modal-body" id="edit-form" novalidate>
+        <h2 id="edit-modal-title">Edit calculation</h2>
+        <div class="alert alert-error" id="edit-api-error" role="alert"></div>
+        <div class="operands">
+            <div>
                 <label for="edit-a">Number A</label>
-                <input type="number" id="edit-a" step="any" aria-label="Edit operand A">
-                <div class="field-error" id="edit-a-error">Required.</div>
+                <input type="text" inputmode="decimal" id="edit-a" data-error="edit-a-error" autocomplete="off">
+                <div class="field-error" id="edit-a-error"></div>
             </div>
-            <div class="form-group" style="margin:0">
+            <div>
                 <label for="edit-b">Number B</label>
-                <input type="number" id="edit-b" step="any" aria-label="Edit operand B">
-                <div class="field-error" id="edit-b-error">Required.</div>
+                <input type="text" inputmode="decimal" id="edit-b" data-error="edit-b-error" autocomplete="off">
+                <div class="field-error" id="edit-b-error"></div>
             </div>
         </div>
-
-        <div class="form-group">
-            <label for="edit-type">Operation</label>
-            <select id="edit-type" aria-label="Edit operation type">
-                <option value="ADD">Add</option>
-                <option value="SUBTRACT">Subtract</option>
-                <option value="MULTIPLY">Multiply</option>
-                <option value="DIVIDE">Divide</option>
-                <option value="INT_DIVIDE">Int Divide</option>
-                <option value="POWER">Power (a^b)</option>
-                <option value="MODULUS">Modulus (a%b)</option>
-            </select>
-        </div>
-
-        <div class="field-error visible" id="edit-api-error" style="display:none; font-size:13px; margin-top:8px;"></div>
-
+        <label for="edit-type">Operation</label>
+        <select id="edit-type">
+            <option value="ADD">Add (a + b)</option>
+            <option value="SUBTRACT">Subtract (a − b)</option>
+            <option value="MULTIPLY">Multiply (a × b)</option>
+            <option value="DIVIDE">Divide (a ÷ b)</option>
+            <option value="INT_DIVIDE">Whole part (a // b)</option>
+            <option value="POWER">Power (a^b)</option>
+            <option value="MODULUS">Remainder (a mod b)</option>
+        </select>
         <div class="modal-footer">
-            <button class="btn" onclick="closeEditModal()">Cancel</button>
-            <button class="btn btn-primary" id="edit-save-btn" onclick="submitEdit()">Save Changes</button>
+            <button type="button" class="btn" onclick="closeEditModal()">Cancel</button>
+            <button type="submit" class="btn btn-primary" id="edit-save-btn">Save changes</button>
         </div>
+    </form>
+</dialog>
+
+<!-- ── Profile dialog ── -->
+<dialog id="profile-modal" aria-labelledby="profile-modal-title">
+    <div class="modal-body">
+        <h2 id="profile-modal-title">Your profile</h2>
+        <form id="profile-form" novalidate>
+            <div class="alert alert-error" id="profile-error" role="alert"></div>
+            <div class="form-group">
+                <label for="profile-username-input">Username</label>
+                <input type="text" id="profile-username-input" data-error="profile-username-error" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false">
+                <div class="field-error" id="profile-username-error"></div>
+            </div>
+            <div class="form-group">
+                <label for="profile-email-input">Email address</label>
+                <input type="email" id="profile-email-input" data-error="profile-email-error" autocomplete="email">
+                <div class="field-error" id="profile-email-error"></div>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block" id="btn-update-profile">Save profile</button>
+        </form>
+        <hr>
+        <form id="password-form" novalidate>
+            <h3>Change password</h3>
+            <div class="alert alert-error" id="password-form-error" role="alert"></div>
+            <div class="form-group">
+                <label for="profile-curr-pass">Current password</label>
+                <div class="password-field">
+                    <input type="password" id="profile-curr-pass" data-error="profile-curr-error" autocomplete="current-password">
+                    <button type="button" class="password-toggle" aria-controls="profile-curr-pass" data-what="current password" aria-label="Show current password">Show</button>
+                </div>
+                <div class="field-error" id="profile-curr-error"></div>
+            </div>
+            <div class="form-group">
+                <label for="profile-new-pass">New password</label>
+                <div class="password-field">
+                    <input type="password" id="profile-new-pass" data-error="profile-new-error" placeholder="At least 8 characters" autocomplete="new-password">
+                    <button type="button" class="password-toggle" aria-controls="profile-new-pass" data-what="new password" aria-label="Show new password">Show</button>
+                </div>
+                <div class="field-error" id="profile-new-error"></div>
+            </div>
+            <button type="submit" class="btn btn-block" id="btn-update-password">Change password</button>
+            <p class="hint">You will be asked to sign in again.</p>
+        </form>
+        <div class="modal-footer"><button type="button" class="btn" onclick="closeProfileModal()">Close</button></div>
     </div>
-</div>
-</div>
+</dialog>
 
-<!-- Profile Modal -->
-<div class="modal-overlay" id="profile-modal">
-    <div class="modal">
-        <div class="modal-title">👤 My Profile Settings</div>
-        
-        <div class="form-group">
-            <label>Update Username</label>
-            <input type="text" id="profile-username-input" placeholder="New Username">
-        </div>
-        <div class="form-group">
-            <label>Update Email</label>
-            <input type="email" id="profile-email-input" placeholder="New Email Address">
-        </div>
-        <button class="btn btn-primary" style="width:100%; margin-bottom: 20px" id="btn-update-profile" onclick="updateProfile()">Update Profile</button>
-        
-        <hr style="border: 0; height: 1px; background: var(--glass-border); margin: 0 0 20px 0;">
+<!-- A popover, so it also shows above an open dialog -->
+<div class="toast" id="toast" role="status" popover="manual"></div>
 
-        <div class="form-group">
-            <label>Current Password</label>
-            <input type="password" id="profile-curr-pass" placeholder="Enter current password to verify">
-        </div>
-        <div class="form-group">
-            <label>New Password</label>
-            <input type="password" id="profile-new-pass" placeholder="8+ characters">
-        </div>
-        <button class="btn btn-primary" style="width:100%" id="btn-update-password" onclick="updatePassword()">Change Password</button>
-
-        <div class="modal-footer">
-            <button class="btn" onclick="closeProfileModal()">Close</button>
-        </div>
-    </div>
-</div>
-
-<!-- ── Toast ── -->
-<div class="toast" id="toast"></div>
-
+{% include "_forms.html" %}
 <script>
-    // ── State ──────────────────────────────────────────────────────────────
-    const TOKEN_KEY = 'auth_token';
-    let currentResult = null;   // { a, b, type } of last in-memory calc
-    let authToken = null;
+    const $ = id => document.getElementById(id);
+    const OFFLINE = 'Could not reach the server. Check your connection and try again.';
 
-    // ── Auth Helpers ───────────────────────────────────────────────────────
+    // ── Session ────────────────────────────────────────────────────────────
+    const TOKEN_KEY = 'auth_token';
     function getToken() { return localStorage.getItem(TOKEN_KEY); }
 
     function parseJwtUser(token) {
-        try {
-            const payload = JSON.parse(atob(token.split('.')[1]));
-            return { id: parseInt(payload.sub, 10) };
-        } catch { return null; }
+        try { return { id: parseInt(JSON.parse(atob(token.split('.')[1])).sub, 10) }; }
+        catch { return null; }
     }
 
-    function updateNavAuth() {
-        authToken = getToken();
-        const loginBtn = document.getElementById('nav-login-btn');
-        const logoutBtn = document.getElementById('nav-logout-btn');
-        const profileBtn = document.getElementById('nav-profile-btn');
-        const userDisp = document.getElementById('nav-username-display');
-
-        if (authToken) {
-            loginBtn.style.display = 'none';
-            logoutBtn.style.display = 'inline-block';
-            profileBtn.style.display = 'inline-block';
-            userDisp.style.display = 'inline-block';
-            // Fetch username from DB
-            authFetch('/users/' + parseJwtUser(authToken).id)
-                .then(r => r.ok ? r.json() : null)
-                .then(u => { if (u) document.getElementById('nav-username-text').textContent = u.username; })
-                .catch(() => {});
-        } else {
-            // Strictly require login
-            window.location.replace('/login');
-        }
-    }
-
-    function handleLogout() {
+    function handleLogout(expired) {
         localStorage.removeItem(TOKEN_KEY);
-        authToken = null;
-        window.location.replace('/login');
+        window.location.replace(expired === true ? '/login?expired=1' : '/login');
     }
 
-    // ── Authenticated fetch ────────────────────────────────────────────────
     async function authFetch(url, options = {}) {
-        const token = getToken();
-        const headers = { 'Content-Type': 'application/json', ...(options.headers || {}) };
-        if (token) headers['Authorization'] = 'Bearer ' + token;
-        return fetch(url, { ...options, headers });
+        const headers = { 'Content-Type': 'application/json', Authorization: 'Bearer ' + getToken() };
+        const resp = await fetch(url, { ...options, headers });
+        if (resp.status === 401) handleLogout(true);
+        return resp;
     }
 
-    // ── Numpad Input Tracking ──────────────────────────────────────────────
-    let activeInputId = 'a';
-    document.getElementById('a').addEventListener('focus', () => activeInputId = 'a');
-    document.getElementById('b').addEventListener('focus', () => activeInputId = 'b');
-
-    function insertNum(val) {
-        const input = document.getElementById(activeInputId);
-        input.value = input.value + val;
-    }
-    
-    function clearInputs() {
-        document.getElementById(activeInputId).value = '';
-        document.getElementById(activeInputId).focus();
+    let profile = { username: '', email: '' };
+    async function loadProfile() {
+        const user = parseJwtUser(getToken());
+        if (!user) { handleLogout(true); return; }
+        try {
+            const resp = await authFetch('/users/' + user.id);
+            if (!resp.ok) return;
+            profile = await resp.json();
+            $('nav-username-text').textContent = profile.username;
+        } catch { /* the name in the header is not essential */ }
     }
 
-    // ── Tabs Functionality ────────────────────────────────────────────────
-    function switchTab(tabId) {
-        document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
-        document.querySelectorAll('.tab-btn').forEach(el => el.classList.remove('active'));
-        document.getElementById('tab-' + tabId).classList.add('active');
-        document.getElementById('tab-btn-' + tabId).classList.add('active');
+    // ── Showing text and numbers ───────────────────────────────────────────
+    function esc(text) {
+        return String(text).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
-    // ── Toast ──────────────────────────────────────────────────────────────
+    function fmt(value) {
+        const n = Number(value);
+        if (value === '' || value === null || !isFinite(n)) return String(value);
+        const size = Math.abs(n);
+        if (size && (size >= 1e15 || size < 1e-6)) return n.toExponential(6).replace(/\.?0+e/, 'e');
+        return n.toLocaleString('en-US', { maximumFractionDigits: 8 });
+    }
+
+    const EXPRESSIONS = {
+        add: (a, b) => `${a} + ${b}`, subtract: (a, b) => `${a} − ${b}`,
+        multiply: (a, b) => `${a} × ${b}`, divide: (a, b) => `${a} ÷ ${b}`,
+        power: (a, b) => `${a} ^ ${b}`, root: (a, b) => `root ${b} of ${a}`,
+        modulus: (a, b) => `${a} mod ${b}`, int_divide: (a, b) => `${a} // ${b}`,
+        percent: (a, b) => `${a} as % of ${b}`, abs_diff: (a, b) => `|${a} − ${b}|`,
+    };
+    function describe(type, a, b) {
+        const make = EXPRESSIONS[type.toLowerCase()];
+        return make ? make(fmt(a), fmt(b)) : `${type} (${fmt(a)}, ${fmt(b)})`;
+    }
+
     let toastTimer = null;
     function showToast(msg, type = 'success') {
-        const t = document.getElementById('toast');
+        const t = $('toast');
         t.textContent = msg;
         t.className = 'toast toast-' + type + ' show';
-        if (toastTimer) clearTimeout(toastTimer);
-        toastTimer = setTimeout(() => { t.classList.remove('show'); }, 3000);
+        if (t.showPopover) { if (t.matches(':popover-open')) t.hidePopover(); t.showPopover(); }
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => {
+            t.classList.remove('show');
+            if (t.hidePopover) t.hidePopover();
+        }, 3500);
     }
 
-    // ── Result Box ────────────────────────────────────────────────────────
-    const resultEl = document.getElementById('result-text');
-    const saveBtn  = document.getElementById('save-btn');
+    function setAlert(id, message) {
+        $(id).textContent = message;
+        $(id).classList.toggle('visible', !!message);
+        if (message) $(id).scrollIntoView({ block: 'nearest' });
+    }
 
-    function setResult(text, cls) {
-        let disp = text;
-        if (cls === 'success' && disp !== null && disp !== undefined) {
-            const num = parseFloat(disp);
-            if (!isNaN(num)) {
-                disp = parseFloat(Number(disp).toFixed(12)).toString();
-            }
+    // ── Tabs ───────────────────────────────────────────────────────────────
+    const TABS = ['calculator', 'macros', 'dashboard'];
+    function switchTab(tabId) {
+        for (const t of TABS) {
+            const on = t === tabId;
+            $('tab-' + t).classList.toggle('active', on);
+            $('tab-btn-' + t).classList.toggle('active', on);
+            $('tab-btn-' + t).setAttribute('aria-selected', on);
+            $('tab-btn-' + t).tabIndex = on ? 0 : -1;
         }
-        resultEl.textContent = disp;
-        resultEl.className = cls;
+        window.scrollTo(0, 0);
+    }
+    document.querySelector('.tabs-nav').addEventListener('keydown', e => {
+        const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+        if (!step) return;
+        const now = TABS.findIndex(t => $('tab-btn-' + t).classList.contains('active'));
+        const next = TABS[(now + step + TABS.length) % TABS.length];
+        switchTab(next);
+        $('tab-btn-' + next).focus();
+    });
+
+    // ── Calculator: number fields and keypad ───────────────────────────────
+    const inputs = { a: $('a'), b: $('b') };
+    const NUMBER = /^[+-]?(\d+\.?\d*|\.\d+)(e[+-]?\d+)?$/i;
+    let target = 'a';       // the field the keypad types into
+    let currentOp = null;   // the operation that Enter runs
+    let finished = false;   // a result is showing: the next digit starts a new calculation
+
+    // The page has its own keypad, so a phone need not cover it with a second one
+    if (window.matchMedia('(pointer: coarse)').matches) {
+        inputs.a.inputMode = 'none';
+        inputs.b.inputMode = 'none';
     }
 
-    // ── Arithmetic Calculator ─────────────────────────────────────────────
+    function setTarget(id) {
+        target = id;
+        inputs.a.classList.toggle('target', id === 'a');
+        inputs.b.classList.toggle('target', id === 'b');
+    }
 
-    // Map from API endpoint → OperationType enum value
+    function numberProblem(input, name) {
+        const value = input.value.trim();
+        if (!value) return `Enter ${name}.`;
+        return NUMBER.test(value) ? '' : 'Use digits only, like 1234.5 or -7.';
+    }
+
+    function startNewIfFinished() {
+        if (finished) clearInputs();
+    }
+
+    function editTarget(change) {
+        const input = inputs[target];
+        input.value = change(input.value);
+        finished = false;
+        setFieldError(input, '');
+    }
+
+    function insertNum(char) {
+        startNewIfFinished();
+        editTarget(v => char === '.' && v.includes('.') ? v : v + char);
+    }
+    function backspace() { editTarget(v => v.slice(0, -1)); }
+    function toggleSign() { editTarget(v => v.startsWith('-') ? v.slice(1) : '-' + v); }
+
+    function clearInputs() {
+        for (const input of Object.values(inputs)) { input.value = ''; setFieldError(input, ''); }
+        finished = false;
+        runId++;    // an answer still on its way belongs to the old numbers
+        setOperation(null);
+        setTarget('a');
+        setResult('0', 'muted');
+        $('result-expr').textContent = '';
+        setSaveStatus('Enter two numbers, then choose an operation.');
+    }
+
+    function setOperation(op) {
+        currentOp = op;
+        document.querySelectorAll('.op-btn').forEach(b => b.classList.toggle('active', b.id === 'op-' + op));
+    }
+
+    for (const [id, input] of Object.entries(inputs)) {
+        input.addEventListener('focus', () => { setTarget(id); finished = false; });
+        input.addEventListener('input', () => { finished = false; setFieldError(input, ''); });
+        input.addEventListener('keydown', e => {
+            if (e.ctrlKey || e.metaKey || e.altKey) return;
+            const op = { '+': 'add', '-': 'subtract', '*': 'multiply', '/': 'divide' }[e.key];
+            // A leading sign and the sign in 1e-5 belong to the number
+            const isSign = (e.key === '-' || e.key === '+') &&
+                (/^$|e$/i.test(input.value.trim()) || input.selectionStart === 0);
+            if (op && !isSign) {
+                e.preventDefault();
+                calculate(op);
+            } else if (e.key === 'Enter') {
+                e.preventDefault();
+                if (id === 'a' && !inputs.b.value.trim()) inputs.b.focus();
+                else if (currentOp) calculate(currentOp);
+                else setSaveStatus('Choose an operation, for example +.', 'failed');
+            }
+        });
+    }
+
+    // ── Calculator: result ─────────────────────────────────────────────────
+    function setResult(text, cls) {
+        const el = $('result-text');
+        el.textContent = cls === 'success' ? fmt(text) : text;
+        el.className = cls;
+        if (cls === 'success') el.style.fontSize = el.textContent.length > 16 ? '24px' : '';
+        else el.style.fontSize = '';
+    }
+
+    function setSaveStatus(text, cls = '') {
+        $('save-status').textContent = text;
+        $('save-status').className = cls;
+        $('save-btn').hidden = true;
+    }
+
+    // Operations the history can store
     const OP_MAP = {
-        add: 'ADD', subtract: 'SUBTRACT', multiply: 'MULTIPLY',
-        divide: 'DIVIDE', power: 'POWER', root: null,
-        modulus: 'MODULUS', int_divide: 'INT_DIVIDE', percent: null, abs_diff: null
+        add: 'ADD', subtract: 'SUBTRACT', multiply: 'MULTIPLY', divide: 'DIVIDE',
+        power: 'POWER', modulus: 'MODULUS', int_divide: 'INT_DIVIDE'
     };
+    let unsaved = null;     // the last calculation that could not be saved
+    let runId = 0;          // only the newest calculation may write to the display
 
-    async function calculate(op, btn) {
-        const a = document.getElementById('a').value || '0';
-        const b = document.getElementById('b').value || '0';
-        setResult('Calculating…', '');
-        document.querySelectorAll('.op-btn').forEach(b => b.classList.remove('active'));
-        if (btn) btn.classList.add('active');
-        currentResult = null;
-        saveBtn.style.display = 'none';
+    async function calculate(op) {
+        setOperation(op);
+        const problemA = numberProblem(inputs.a, 'number A');
+        setFieldError(inputs.a, problemA);
+        if (problemA) { inputs.a.focus(); return; }
+        if (!inputs.b.value.trim()) {
+            setFieldError(inputs.b, '');
+            inputs.b.focus();
+            setSaveStatus('Now enter number B, then press the operation again or Enter.');
+            return;
+        }
+        const problemB = numberProblem(inputs.b, 'number B');
+        setFieldError(inputs.b, problemB);
+        if (problemB) { inputs.b.focus(); return; }
 
+        const a = inputs.a.value.trim(), b = inputs.b.value.trim();
+        const run = ++runId;
+        $('result-expr').textContent = describe(op, a, b);
+        setResult('Calculating…', 'muted');
+        setSaveStatus('');
         try {
             const resp = await fetch('/' + op, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({ a, b })
             });
-            const data = await resp.json();
-            if (data.error) {
-                setResult(data.error, 'error');
-            } else {
-                setResult(data.result, 'success');
-                // Automatically save calculation to DB without asking
-                const dbType = OP_MAP[op];
-                if (dbType && getToken()) {
-                    currentResult = { a: parseFloat(a), b: parseFloat(b), type: dbType };
-                    await saveCalculation();
-                }
-            }
-        } catch {
-            setResult('Network Error', 'error');
-        }
-    }
-
-    // ── A — Add / Save to DB ──────────────────────────────────────────────
-    async function saveCalculation() {
-        if (!currentResult) return;
-        if (!getToken()) return;
-
-        // Auto-save: don't need button UI logic
-
-        document.getElementById('save-error').textContent = '';
-        document.getElementById('save-error').style.display = 'none';
-
-        try {
-            const resp = await authFetch('/calculations/', {
-                method: 'POST',
-                body: JSON.stringify(currentResult)
-            });
-            const data = await resp.json();
-            if (resp.ok) {
-                showToast(`✅ Auto-Saved! (ID ${data.id})`, 'success');
-                currentResult = null;
-                loadCalculations();
-            } else {
-                const msg = data.detail || JSON.stringify(data);
-                document.getElementById('save-error').textContent = '❌ ' + msg;
-                document.getElementById('save-error').style.display = 'block';
-                showToast('Save failed: ' + msg, 'error');
-            }
-        } catch {
-            showToast('Network error while saving.', 'error');
-        }
-
-    }
-
-    // ── B — Browse: load calculations table ───────────────────────────────
-    async function loadCalculations() {
-        const banner = document.getElementById('auth-banner');
-        if (!getToken()) {
-            banner.style.display = 'block';
-            renderEmptyTable('Sign in to view your calculations.');
-            document.getElementById('calc-count').textContent = '';
-            return;
-        }
-        banner.style.display = 'none';
-        renderEmptyTable('Loading…');
-
-        try {
-            const resp = await authFetch('/calculations/');
-            if (resp.status === 401) {
-                handleLogout(); // Force re-authentication on expired token
+            const data = await resp.json().catch(() => null);
+            if (!resp.ok || !data || data.error) {
+                if (run === runId) setResult((data && data.error) || 'This could not be calculated.', 'error');
                 return;
             }
-            const data = await resp.json();
-            renderTable(data);
-            // Show/hide CSV button based on whether there's data
-            document.getElementById('export-csv-btn').style.display = data.length > 0 ? 'inline-block' : 'none';
-            document.getElementById('calc-count').textContent =
-                data.length === 0 ? '' : `(${data.length} record${data.length > 1 ? 's' : ''})`;
+            if (run === runId) {
+                setResult(data.result, 'success');
+                finished = true;
+            }
+            if (OP_MAP[op]) await saveCalculation({ a: parseFloat(a), b: parseFloat(b), type: OP_MAP[op] }, run);
+            else if (run === runId) setSaveStatus('History does not keep this operation.');
+        } catch {
+            if (run === runId) setResult(OFFLINE, 'error');
+        }
+    }
+
+    async function saveCalculation(calc, run = runId) {
+        if (!calc) return;
+        const show = (text, cls) => { if (run === runId) setSaveStatus(text, cls); };
+        show('Saving…');
+        let problem = '';
+        try {
+            const resp = await authFetch('/calculations/', { method: 'POST', body: JSON.stringify(calc) });
+            const data = await resp.json().catch(() => null);
+            if (!resp.ok) problem = errorText(data, 'server error');
+        } catch {
+            problem = 'no connection';
+        }
+        if (problem) {
+            show('Not saved to history: ' + problem, 'failed');
+            if (run === runId) { unsaved = calc; $('save-btn').hidden = false; }
+        } else {
+            show('Saved to history', 'saved');
+            loadCalculations();
+        }
+    }
+
+    // ── History ────────────────────────────────────────────────────────────
+    let calcs = null;
+
+    function emptyRow(columns, message, button = '') {
+        return `<tr><td colspan="${columns}"><div class="empty-state"><div>${message}</div>${button}</div></td></tr>`;
+    }
+
+    async function loadCalculations() {
+        const btn = $('browse-btn');
+        setBusy(btn, 'Refreshing…');
+        try {
+            const resp = await authFetch('/calculations/');
+            if (!resp.ok) throw new Error('status ' + resp.status);
+            calcs = await resp.json();
+            renderTable();
+            renderRecent();
             loadStats();
         } catch {
-            renderEmptyTable('Failed to load calculations.');
-        }
-    }
-
-    function renderEmptyTable(msg) {
-        document.getElementById('calc-tbody').innerHTML =
-            `<tr><td colspan="6"><div class="empty-state">${msg}</div></td></tr>`;
-    }
-
-    // ── R — Read view (click row to see details in toast) ─────────────────
-    function readCalculation(id, a, op, b, result) {
-        showToast(`📌 ID ${id}: ${a} ${op} ${b} = ${result}`, 'success');
-    }
-
-    function renderTable(calcs) {
-        const tbody = document.getElementById('calc-tbody');
-        if (!calcs.length) {
-            tbody.innerHTML = `<tr><td colspan="6"><div class="empty-state">No calculations yet. Perform a calculation above and click "Save to DB"!</div></td></tr>`;
-            return;
-        }
-        tbody.innerHTML = calcs.map(c => `
-            <tr id="row-${c.id}">
-                <td>${c.id}</td>
-                <td>${c.a}</td>
-                <td><span class="type-badge">${c.type}</span></td>
-                <td>${c.b}</td>
-                <td class="result-val">${c.result}</td>
-                <td class="actions-cell">
-                    <button class="btn btn-sm" title="View details"
-                        id="read-btn-${c.id}"
-                        onclick="readCalculation(${c.id}, ${c.a}, '${c.type}', ${c.b}, ${c.result})">👁</button>
-                    <button class="btn btn-sm btn-warning" title="Edit"
-                        id="edit-btn-${c.id}"
-                        onclick="openEditModal(${c.id}, ${c.a}, ${c.b}, '${c.type}')">✏️</button>
-                    <button class="btn btn-sm btn-danger" title="Delete"
-                        id="delete-btn-${c.id}"
-                        onclick="deleteCalculation(${c.id})">🗑</button>
-                </td>
-            </tr>`
-        ).join('');
-    }
-
-    // ── D — Download CSV ──────────────────────────────────────────────────
-    async function exportCSV() {
-        const btn = document.getElementById('export-csv-btn');
-        btn.disabled = true;
-        btn.textContent = '⏳ Exporting…';
-        try {
-            // Always fetch fresh data from the API rather than scraping the table
-            const resp = await authFetch('/calculations/');
-            if (!resp.ok) { showToast('Failed to fetch calculations.', 'error'); return; }
-            const data = await resp.json();
-            if (!data.length) { showToast('No calculations to export.', 'error'); return; }
-
-            const headers = ['ID', 'A', 'Operation', 'B', 'Result'];
-            const lines = [headers.join(',')];
-            data.forEach(c => {
-                lines.push(
-                    [c.id, c.a, c.type, c.b, c.result]
-                        .map(v => '"' + String(v).replace(/"/g, '""') + '"')
-                        .join(',')
-                );
-            });
-            const csv    = lines.join('\n');
-            const blob   = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-            const url    = URL.createObjectURL(blob);
-            const anchor = document.createElement('a');
-            anchor.href     = url;
-            anchor.download = 'calculations_' + new Date().toISOString().slice(0, 10) + '.csv';
-            document.body.appendChild(anchor);
-            anchor.click();
-            document.body.removeChild(anchor);
-            // Delay cleanup so the browser can initiate the download first
-            setTimeout(function() { URL.revokeObjectURL(url); }, 3000);
-            showToast('✅ CSV downloaded!', 'success');
-        } catch (err) {
-            showToast('Export failed: ' + err.message, 'error');
+            if (calcs) showToast('Could not refresh your history.', 'error');
+            else {
+                $('calc-tbody').innerHTML = emptyRow(6, 'Your history could not be loaded.',
+                    '<button class="btn" onclick="loadCalculations()">Try again</button>');
+                $('recent-calcs').innerHTML = '<div class="empty-state">Your history could not be loaded.</div>';
+            }
         } finally {
-            btn.disabled = false;
-            btn.innerHTML = '📥 Export CSV';
+            setBusy(btn, '');
         }
     }
 
-    // ── E — Edit (PUT) ────────────────────────────────────────────────────
-    function openEditModal(id, a, b, type) {
-        document.getElementById('edit-calc-id').value = id;
-        document.getElementById('edit-a').value = a;
-        document.getElementById('edit-b').value = b;
-        document.getElementById('edit-type').value = type;
-        document.getElementById('edit-api-error').style.display = 'none';
-        document.getElementById('edit-api-error').textContent = '';
-        document.getElementById('edit-a').classList.remove('invalid');
-        document.getElementById('edit-b').classList.remove('invalid');
-        document.getElementById('edit-modal').classList.add('open');
+    function renderTable() {
+        $('export-csv-btn').hidden = !calcs.length;
+        $('calc-count').textContent = calcs.length ? `${calcs.length} saved` : '';
+        $('calc-tbody').innerHTML = calcs.length ? calcs.map(c => `
+            <tr id="row-${c.id}" data-id="${c.id}">
+                <td class="cell-id">#${c.id}</td>
+                <td class="num">${fmt(c.a)}</td>
+                <td><span class="type-badge">${esc(c.type.replace('_', ' '))}</span></td>
+                <td class="num">${fmt(c.b)}</td>
+                <td class="num result-val">${fmt(c.result)}</td>
+                <td class="actions-cell">
+                    <button class="btn" id="read-btn-${c.id}" data-action="read" aria-label="View calculation ${c.id}">View</button>
+                    ${isEditable(c) ? `<button class="btn" id="edit-btn-${c.id}" data-action="edit" aria-label="Edit calculation ${c.id}">Edit</button>` : ''}
+                    <button class="btn btn-danger" id="delete-btn-${c.id}" data-action="delete" aria-label="Delete calculation ${c.id}">Delete</button>
+                </td>
+            </tr>`).join('')
+            : emptyRow(6, 'No calculations yet. What you calculate is saved here, except roots, percentages and differences.',
+                `<button class="btn" onclick="switchTab('calculator')">Open the calculator</button>`);
     }
 
-    function closeEditModal() {
-        document.getElementById('edit-modal').classList.remove('open');
+    function renderRecent() {
+        $('recent-calcs').innerHTML = calcs.length
+            ? '<ul class="recent">' + calcs.slice(0, 5).map(c =>
+                `<li><span>${esc(describe(c.type, c.a, c.b))}</span><strong>${fmt(c.result)}</strong></li>`).join('') + '</ul>'
+            : '<div class="empty-state">Your latest calculations will show here.</div>';
     }
 
-    async function submitEdit() {
-        const id   = document.getElementById('edit-calc-id').value;
-        const aVal = document.getElementById('edit-a').value.trim();
-        const bVal = document.getElementById('edit-b').value.trim();
-        const type = document.getElementById('edit-type').value;
+    // Results of a formula carry its name as their type; the API can only edit the basic operations
+    function isEditable(calc) { return Object.values(OP_MAP).includes(calc.type); }
 
-        // Client-side validation
-        let hasError = false;
-        if (aVal === '' || isNaN(parseFloat(aVal))) {
-            document.getElementById('edit-a').classList.add('invalid');
-            document.getElementById('edit-a-error').classList.add('visible');
-            hasError = true;
-        } else {
-            document.getElementById('edit-a').classList.remove('invalid');
-            document.getElementById('edit-a-error').classList.remove('visible');
+    $('calc-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-action]');
+        if (!btn) return;
+        const calc = calcs.find(c => c.id === Number(btn.closest('tr').dataset.id));
+        if (btn.dataset.action === 'read') readCalculation(calc);
+        if (btn.dataset.action === 'edit') openEditModal(calc);
+        if (btn.dataset.action === 'delete') deleteCalculation(calc.id);
+    });
+
+    // Shows the numbers in full; the table rounds long ones
+    function readCalculation(c) {
+        showToast(`#${c.id}: ${c.type.replace('_', ' ')} of ${c.a} and ${c.b} = ${c.result}`);
+    }
+
+    async function loadStats() {
+        try {
+            const res = await authFetch('/calculations/stats');
+            if (!res.ok) throw new Error('status ' + res.status);
+            const data = await res.json();
+            $('stat-total').textContent = data.total_calculations;
+            $('stat-favorite').textContent = data.total_calculations ? data.favorite_operation.replace('_', ' ') : '–';
+            $('stat-sum').textContent = fmt(data.sum_of_results);
+        } catch {
+            showToast('Could not load the summary.', 'error');
         }
-        if (bVal === '' || isNaN(parseFloat(bVal))) {
-            document.getElementById('edit-b').classList.add('invalid');
-            document.getElementById('edit-b-error').classList.add('visible');
-            hasError = true;
-        } else {
-            document.getElementById('edit-b').classList.remove('invalid');
-            document.getElementById('edit-b-error').classList.remove('visible');
+    }
+
+    async function exportCSV() {
+        const btn = $('export-csv-btn');
+        setBusy(btn, 'Exporting…');
+        try {
+            const res = await authFetch('/calculations/export/csv');
+            if (!res.ok) throw new Error('status ' + res.status);
+            const url = URL.createObjectURL(await res.blob());
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'my_calculations.csv';
+            link.click();
+            setTimeout(() => URL.revokeObjectURL(url), 3000);
+            showToast('CSV downloaded');
+        } catch {
+            showToast('The CSV could not be exported.', 'error');
+        } finally {
+            setBusy(btn, '');
         }
-        if (hasError) return;
+    }
 
-        const saveBtn = document.getElementById('edit-save-btn');
-        saveBtn.disabled = true;
-        saveBtn.innerHTML = '<span class="spinner"></span> Saving…';
+    // ── Dialogs ────────────────────────────────────────────────────────────
+    // Escape, keeping the focus inside and giving it back come with <dialog>
+    for (const id of ['edit-modal', 'profile-modal']) {
+        let pressedOutside = false;
+        $(id).addEventListener('pointerdown', e => { pressedOutside = e.target === $(id); });
+        $(id).addEventListener('click', e => { if (pressedOutside && e.target === $(id)) $(id).close(); });
+    }
 
+    let editId = null;
+    const editRules = [
+        [$('edit-a'), () => numberProblem($('edit-a'), 'number A')],
+        [$('edit-b'), () => numberProblem($('edit-b'), 'number B')
+            || (/DIVIDE|MODULUS/.test($('edit-type').value) && Number($('edit-b').value) === 0 ? 'Cannot divide by zero.' : '')],
+    ];
+    watchFields(editRules);
+    $('edit-type').addEventListener('change', () => setFieldError($('edit-b'), ''));
+
+    function openEditModal(calc) {
+        editId = calc.id;
+        $('edit-modal-title').textContent = `Edit calculation #${calc.id}`;
+        $('edit-a').value = calc.a;
+        $('edit-b').value = calc.b;
+        $('edit-type').value = calc.type;
+        for (const [input] of editRules) setFieldError(input, '');
+        setAlert('edit-api-error', '');
+        $('edit-modal').showModal();
+    }
+    function closeEditModal() { $('edit-modal').close(); }
+
+    $('edit-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        setAlert('edit-api-error', '');
+        if (!validateFields(editRules)) return;
+        const id = editId;
+        const btn = $('edit-save-btn');
+        setBusy(btn, 'Saving…');
         try {
             const resp = await authFetch(`/calculations/${id}`, {
                 method: 'PUT',
-                body: JSON.stringify({ a: parseFloat(aVal), b: parseFloat(bVal), type })
+                body: JSON.stringify({ a: parseFloat($('edit-a').value), b: parseFloat($('edit-b').value), type: $('edit-type').value })
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => null);
             if (resp.ok) {
                 closeEditModal();
-                showToast(`✅ Calculation #${id} updated!`, 'success');
-                loadCalculations();
-                loadStats();
+                showToast(`Calculation #${id} updated`);
+                await loadCalculations();
+                if ($('edit-btn-' + id)) $('edit-btn-' + id).focus();
             } else {
-                const errMsg = typeof data.detail === 'string'
-                    ? data.detail
-                    : JSON.stringify(data.detail);
-                const errEl = document.getElementById('edit-api-error');
-                errEl.textContent = '❌ ' + errMsg;
-                errEl.style.display = 'block';
+                setAlert('edit-api-error', errorText(data, 'The change could not be saved.'));
             }
         } catch {
-            showToast('Network error during edit.', 'error');
+            setAlert('edit-api-error', OFFLINE);
         } finally {
-            saveBtn.disabled = false;
-            saveBtn.textContent = 'Save Changes';
+            setBusy(btn, '');
         }
-    }
+    });
 
-    // ── D — Delete ────────────────────────────────────────────────────────
     async function deleteCalculation(id) {
         if (!confirm(`Delete calculation #${id}? This cannot be undone.`)) return;
-        const btn = document.getElementById(`delete-btn-${id}`);
-        if (btn) { btn.disabled = true; btn.textContent = '…'; }
-
+        const btn = $('delete-btn-' + id);
+        setBusy(btn, 'Deleting…');
         try {
             const resp = await authFetch(`/calculations/${id}`, { method: 'DELETE' });
-            if (resp.status === 204) {
-                showToast(`🗑 Calculation #${id} deleted.`, 'success');
-                loadCalculations();
-                loadStats();
-            } else {
-                const data = await resp.json();
-                showToast('Delete failed: ' + (data.detail || resp.status), 'error');
-                if (btn) { btn.disabled = false; btn.textContent = '🗑'; }
-            }
+            if (!resp.ok) throw new Error('status ' + resp.status);
+            showToast(`Calculation #${id} deleted`);
+            await loadCalculations();
+            $('browse-btn').focus();
         } catch {
-            showToast('Network error during delete.', 'error');
-            if (btn) { btn.disabled = false; btn.textContent = '🗑'; }
+            showToast('The calculation could not be deleted.', 'error');
+            setBusy(btn, '');
         }
     }
 
-    // ── Memory & History (in-memory calculator) ───────────────────────────
-    async function execAdvanced(method, endpoint, body) {
-        const opts = { method, headers: { 'Content-Type': 'application/json' } };
-        if (body) opts.body = JSON.stringify(body);
-        try {
-            const resp = await fetch(endpoint, opts);
-            const data = await resp.json();
-            if (data.error) setResult(data.error, 'error');
-            else setResult(data.result, 'success');
-            fetchHistory();
-        } catch { setResult('Network Error', 'error'); }
-    }
+    // ── Profile ────────────────────────────────────────────────────────────
+    const profileRules = [
+        [$('profile-username-input'), () => $('profile-username-input').value.trim().length >= 3 ? '' : 'Use at least 3 characters.'],
+        [$('profile-email-input'), () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test($('profile-email-input').value.trim()) ? '' : 'Enter a valid email address.'],
+    ];
+    const passwordRules = [
+        [$('profile-curr-pass'), () => $('profile-curr-pass').value ? '' : 'Enter your current password.'],
+        [$('profile-new-pass'), () => $('profile-new-pass').value.length >= 8 ? '' : 'Use at least 8 characters.'],
+    ];
+    watchFields(profileRules);
+    watchFields(passwordRules);
 
-    // ── Analytics & Data Export ──────────────────────────────────────────────────
-    async function loadStats() {
-        if (!authToken) return;
-        try {
-            const res = await authFetch('/calculations/stats');
-            if (res.ok) {
-                const data = await res.json();
-                document.getElementById('analytics-panel').style.display = 'block';
-                document.getElementById('stat-total').textContent = data.total_calculations;
-                document.getElementById('stat-favorite').textContent = data.favorite_operation;
-                
-                // Format the float nicely
-                const sumResult = Number(data.sum_of_results);
-                document.getElementById('stat-sum').textContent = Number.isInteger(sumResult) ? sumResult : sumResult.toFixed(4);
-            } else if (res.status === 401) {
-                handleLogout();
-            }
-        } catch { console.error("Failed to load stats"); }
-    }
-
-    async function exportCSV() {
-        if (!authToken) return;
-        try {
-            const btn = document.getElementById('export-csv-btn');
-            const originalText = btn.innerHTML;
-            btn.innerHTML = '⏳ Exporting...';
-            btn.disabled = true;
-
-            const res = await authFetch('/calculations/export/csv');
-            if (!res.ok) throw new Error("Export failed");
-            
-            const blob = await res.blob();
-            const url = window.URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.style.display = 'none';
-            a.href = url;
-            a.download = 'my_calculations.csv';
-            document.body.appendChild(a);
-            a.click();
-            window.URL.revokeObjectURL(url);
-            
-            showToast('✅ CSV Exported Successfully!', 'success');
-        } catch (e) {
-            showToast('❌ Failed to export CSV', 'error');
-        } finally {
-            const btn = document.getElementById('export-csv-btn');
-            btn.innerHTML = '📥 Export CSV';
-            btn.disabled = false;
-        }
-    }
-
-    // Close modal on overlay click
-    document.getElementById('edit-modal').addEventListener('click', function(e) {
-        if (e.target === this) closeEditModal();
-    });
-    document.getElementById('profile-modal').addEventListener('click', function(e) {
-        if (e.target === this) closeProfileModal();
-    });
-
-    // ── Profile Modals ───────────────────────────────────────────────────
     function openProfileModal() {
-        document.getElementById('profile-username-input').value = document.getElementById('nav-username-text').textContent || '';
-        document.getElementById('profile-email-input').value = '';
-        document.getElementById('profile-curr-pass').value = '';
-        document.getElementById('profile-new-pass').value = '';
-        document.getElementById('profile-modal').classList.add('open');
+        $('profile-username-input').value = profile.username;
+        $('profile-email-input').value = profile.email;
+        $('profile-curr-pass').value = '';
+        $('profile-new-pass').value = '';
+        for (const [input] of [...profileRules, ...passwordRules]) setFieldError(input, '');
+        setAlert('profile-error', '');
+        setAlert('password-form-error', '');
+        $('profile-modal').showModal();
     }
+    function closeProfileModal() { $('profile-modal').close(); }
 
-    function closeProfileModal() {
-        document.getElementById('profile-modal').classList.remove('open');
-    }
+    $('profile-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        setAlert('profile-error', '');
+        if (!validateFields(profileRules)) return;
+        const changes = {};
+        const username = $('profile-username-input').value.trim();
+        const email = $('profile-email-input').value.trim();
+        if (username !== profile.username) changes.username = username;
+        if (email !== profile.email) changes.email = email;
+        if (!Object.keys(changes).length) { showToast('Nothing to change'); return; }
 
-    async function updateProfile() {
-        const username = document.getElementById('profile-username-input').value.trim();
-        const email = document.getElementById('profile-email-input').value.trim();
-        const btn = document.getElementById('btn-update-profile');
-        
-        let payload = {};
-        if (username) payload.username = username;
-        if (email) payload.email = email;
-        if (Object.keys(payload).length === 0) return;
-
-        btn.disabled = true;
+        const btn = $('btn-update-profile');
+        setBusy(btn, 'Saving…');
         try {
-            const res = await authFetch('/users/me/profile', {
-                method: 'PUT',
-                body: JSON.stringify(payload)
-            });
-            const data = await res.json();
+            const res = await authFetch('/users/me/profile', { method: 'PUT', body: JSON.stringify(changes) });
+            const data = await res.json().catch(() => null);
             if (res.ok) {
-                showToast('✅ Profile updated successfully!', 'success');
-                if (data.username) document.getElementById('nav-username-text').textContent = data.username;
+                profile = data;
+                $('nav-username-text').textContent = data.username;
+                showToast('Profile updated successfully!');
             } else {
-                showToast('❌ ' + (data.detail || 'Update failed'), 'error');
+                setAlert('profile-error', errorText(data, 'The profile could not be saved.'));
             }
         } catch {
-            showToast('❌ Network error', 'error');
+            setAlert('profile-error', OFFLINE);
         } finally {
-            btn.disabled = false;
+            setBusy(btn, '');
         }
-    }
+    });
 
-    async function updatePassword() {
-        const currPass = document.getElementById('profile-curr-pass').value;
-        const newPass = document.getElementById('profile-new-pass').value;
-        const btn = document.getElementById('btn-update-password');
-        
-        if (!currPass || !newPass) {
-            showToast('❌ Please fill both password fields.', 'error');
-            return;
-        }
-
-        btn.disabled = true;
+    $('password-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        setAlert('password-form-error', '');
+        if (!validateFields(passwordRules)) return;
+        const btn = $('btn-update-password');
+        setBusy(btn, 'Saving…');
         try {
             const res = await authFetch('/users/me/password', {
                 method: 'PUT',
-                body: JSON.stringify({ current_password: currPass, new_password: newPass })
+                body: JSON.stringify({ current_password: $('profile-curr-pass').value, new_password: $('profile-new-pass').value })
             });
-            const data = await res.json();
+            const data = await res.json().catch(() => null);
             if (res.ok) {
-                showToast('✅ Password changed. Please log in again.', 'success');
-                setTimeout(() => handleLogout(), 1500);
+                showToast('Password changed. Please log in again.');
+                setTimeout(handleLogout, 1500);
             } else {
-                showToast('❌ ' + (data.detail || 'Password update failed'), 'error');
+                setAlert('password-form-error', errorText(data, 'The password could not be changed.'));
             }
         } catch {
-            showToast('❌ Network error', 'error');
+            setAlert('password-form-error', OFFLINE);
         } finally {
-            btn.disabled = false;
+            setBusy(btn, '');
         }
-    }
+    });
 
-    // ── Dynamic Macros Logic ──────────────────────────────────────────────
+    // ── Formulas ───────────────────────────────────────────────────────────
+    let macros = null;
+    const nameInput = $('macro-name-input'), exprInput = $('macro-expr-input');
+    const exprRule = [exprInput, () => exprInput.value.trim() ? '' : 'Enter a formula, like add(a, b).'];
+    const macroRules = [[nameInput, () => nameInput.value.trim() ? '' : 'Give the formula a name.'], exprRule];
+    watchFields(macroRules);
+
     async function fetchMacros() {
-        if (!authToken) return;
         try {
             const resp = await authFetch('/macros/');
-            if (resp.ok) {
-                const data = await resp.json();
-                renderMacrosTable(data);
-                renderCalculatorMacrosKeypad(data);
-            }
+            if (!resp.ok) throw new Error('status ' + resp.status);
+            macros = await resp.json();
+            renderMacros();
         } catch {
-            console.error("Failed to load macros");
+            if (macros) { showToast('Could not refresh your formulas.', 'error'); return; }
+            const retry = '<button class="btn" onclick="fetchMacros()">Try again</button>';
+            $('macros-tbody').innerHTML = emptyRow(3, 'Your formulas could not be loaded.', retry);
+            $('calculator-macros-container').innerHTML = `<div class="empty-state"><div>Your formulas could not be loaded.</div>${retry}</div>`;
         }
     }
 
-    function renderMacrosTable(macros) {
-        const tbody = document.getElementById('macros-tbody');
-        if (!macros || !macros.length) {
-            tbody.innerHTML = `<tr><td colspan="3"><div class="empty-state">No custom formulas created yet. Build one on the left!</div></td></tr>`;
-            return;
-        }
-        tbody.innerHTML = macros.map(m => `
-            <tr>
-                <td style="font-weight: 700; color: var(--btn-accent);">${m.name}</td>
-                <td><code style="background: rgba(0,0,0,0.3); padding: 4px 8px; border-radius: 6px; font-size: 13px;">${m.expression}</code></td>
-                <td>
-                    <button class="btn btn-sm btn-danger" title="Delete macro" onclick="deleteMacro(${m.id})">🗑 Delete</button>
-                </td>
-            </tr>
-        `).join('');
+    function renderMacros() {
+        $('macros-tbody').innerHTML = macros.length ? macros.map(m => `
+            <tr data-id="${m.id}">
+                <td class="cell-name">${esc(m.name)}</td>
+                <td><code>${esc(m.expression)}</code></td>
+                <td class="actions-cell"><button class="btn btn-danger" data-action="delete" aria-label="Delete formula ${esc(m.name)}">Delete</button></td>
+            </tr>`).join('')
+            : emptyRow(3, 'No formulas yet. Fill in the form to make your first one.');
+
+        $('calculator-macros-container').innerHTML = macros.length
+            ? macros.map(m => `<button class="btn" data-id="${m.id}" title="${esc(m.expression)}">${esc(m.name)}</button>`).join('')
+            : `<div class="empty-state"><div>Save a formula once, then run it here on numbers A and B.</div>
+               <button class="btn" onclick="switchTab('macros')">Create a formula</button></div>`;
     }
 
-    function renderCalculatorMacrosKeypad(macros) {
-        const container = document.getElementById('calculator-macros-container');
-        if (!container) return;
-        if (!macros || !macros.length) {
-            container.innerHTML = `<div class="empty-state" style="padding: 10px; font-size: 13px;">No macros available. Create one in the 🧬 Formulae tab!</div>`;
-            return;
-        }
-        container.innerHTML = macros.map(m => `
-            <button class="btn" style="background: rgba(167, 139, 252, 0.15); border-color: rgba(167, 139, 252, 0.4); color: var(--btn-accent); font-weight: 600; padding: 10px 16px; border-radius: 12px; font-size: 14px;" title="${m.expression}" onclick="executeStoredMacro(${m.id}, '${m.name.replace(/'/g, "\\'")}')">
-                ⚡ ${m.name}
-            </button>
-        `).join('');
+    $('macros-tbody').addEventListener('click', e => {
+        const btn = e.target.closest('[data-action="delete"]');
+        if (btn) deleteMacro(Number(btn.closest('tr').dataset.id), btn);
+    });
+    $('calculator-macros-container').addEventListener('click', e => {
+        const btn = e.target.closest('[data-id]');
+        if (btn) executeStoredMacro(macros.find(m => m.id === Number(btn.dataset.id)));
+    });
+
+    function fillExample() {
+        nameInput.value = 'hypotenuse';
+        exprInput.value = 'root(add(power(a, 2), power(b, 2)), 2)';
+        for (const [input] of macroRules) setFieldError(input, '');
+    }
+
+    function showTestResult(text, cls) {
+        $('macro-test-res').hidden = !text;
+        $('macro-test-res').textContent = text;
+        $('macro-test-res').className = cls;
     }
 
     async function testMacroExpression() {
-        const expr = document.getElementById('macro-expr-input').value.trim();
-        if (!expr) {
-            showToast('Please enter an expression string to test', 'error');
-            return;
-        }
-        const v1Name = document.getElementById('macro-test-var1-name').value.trim();
-        const v1Val = parseFloat(document.getElementById('macro-test-var1-val').value) || 0;
-        const v2Name = document.getElementById('macro-test-var2-name').value.trim();
-        const v2Val = parseFloat(document.getElementById('macro-test-var2-val').value) || 0;
-
+        if (!validateFields([exprRule])) return;
         const variables = {};
-        if (v1Name) variables[v1Name] = v1Val;
-        if (v2Name) variables[v2Name] = v2Val;
-
-        const resEl = document.getElementById('macro-test-res');
-        resEl.style.display = 'block';
-        resEl.textContent = 'Testing...';
-        resEl.style.color = 'var(--warning)';
-
+        for (const n of [1, 2]) {
+            const name = $(`macro-test-var${n}-name`).value.trim();
+            const value = $(`macro-test-var${n}-val`).value.trim();
+            if (!name) continue;
+            if (!NUMBER.test(value)) { showTestResult(`Enter a number for ${name}.`, 'error'); $(`macro-test-var${n}-val`).focus(); return; }
+            variables[name] = parseFloat(value);
+        }
+        const btn = $('macro-test-btn');
+        setBusy(btn, 'Testing…');
         try {
             const resp = await authFetch('/macros/execute', {
                 method: 'POST',
-                body: JSON.stringify({ expression: expr, variables })
+                body: JSON.stringify({ expression: exprInput.value.trim(), variables })
             });
-            const data = await resp.json();
-            if (resp.ok) {
-                const num = parseFloat(data.result);
-                const disp = !isNaN(num) ? parseFloat(Number(data.result).toFixed(12)).toString() : data.result;
-                resEl.textContent = `Result: ${disp}`;
-                resEl.style.color = 'var(--success)';
-                showToast('Expression valid!', 'success');
-            } else {
-                resEl.textContent = `Error: ${data.detail || 'Evaluation failed'}`;
-                resEl.style.color = 'var(--error)';
-            }
+            const data = await resp.json().catch(() => null);
+            if (resp.ok) showTestResult(`Result: ${fmt(data.result)}`, 'success');
+            else showTestResult(errorText(data, 'This formula could not be calculated.'), 'error');
         } catch {
-            resEl.textContent = 'Network Error';
-            resEl.style.color = 'var(--error)';
+            showTestResult(OFFLINE, 'error');
+        } finally {
+            setBusy(btn, '');
         }
     }
 
-    async function saveMacroExpression() {
-        const name = document.getElementById('macro-name-input').value.trim();
-        const expr = document.getElementById('macro-expr-input').value.trim();
-        if (!name || !expr) {
-            showToast('Formula Name and Expression are required', 'error');
-            return;
-        }
+    $('macro-form').addEventListener('submit', async e => {
+        e.preventDefault();
+        if (!validateFields(macroRules)) return;
+        const btn = $('macro-save-btn');
+        setBusy(btn, 'Saving…');
         try {
             const resp = await authFetch('/macros/', {
                 method: 'POST',
-                body: JSON.stringify({ name, expression: expr })
+                body: JSON.stringify({ name: nameInput.value.trim(), expression: exprInput.value.trim() })
             });
-            const data = await resp.json();
+            const data = await resp.json().catch(() => null);
             if (resp.ok) {
-                showToast(`✅ Macro saved: ${data.name}`, 'success');
-                document.getElementById('macro-name-input').value = '';
-                document.getElementById('macro-expr-input').value = '';
-                document.getElementById('macro-test-res').style.display = 'none';
+                showToast(`Formula “${data.name}” saved`);
+                nameInput.value = '';
+                exprInput.value = '';
+                showTestResult('', '');
                 fetchMacros();
+            } else if (resp.status === 400) {
+                setFieldError(nameInput, errorText(data, 'Choose another name.'));
+                nameInput.focus();
             } else {
-                showToast(`❌ ${data.detail || 'Save failed'}`, 'error');
+                showToast(errorText(data, 'The formula could not be saved.'), 'error');
             }
         } catch {
-            showToast('Network error saving macro', 'error');
+            showToast(OFFLINE, 'error');
+        } finally {
+            setBusy(btn, '');
         }
-    }
+    });
 
-    async function deleteMacro(id) {
-        if (!confirm("Are you sure you want to delete this custom formula?")) return;
+    async function deleteMacro(id, btn) {
+        const macro = macros.find(m => m.id === id);
+        if (!confirm(`Delete the formula "${macro.name}"? This cannot be undone.`)) return;
+        setBusy(btn, 'Deleting…');
         try {
             const resp = await authFetch(`/macros/${id}`, { method: 'DELETE' });
-            if (resp.status === 204) {
-                showToast('🗑 Macro deleted', 'success');
-                fetchMacros();
-            } else {
-                showToast('Failed to delete macro', 'error');
-            }
+            if (!resp.ok) throw new Error('status ' + resp.status);
+            showToast(`Formula “${macro.name}” deleted`);
+            await fetchMacros();
+            nameInput.focus();
         } catch {
-            showToast('Network error', 'error');
+            showToast('The formula could not be deleted.', 'error');
+            setBusy(btn, '');
         }
     }
 
-    async function executeStoredMacro(id, name) {
-        // Collect current variables from Number A and Number B inputs dynamically
-        const aVal = parseFloat(document.getElementById('a').value) || 0;
-        const bVal = parseFloat(document.getElementById('b').value) || 0;
-        // Inject mappings a and b natively
-        const variables = { a: aVal, b: bVal };
-
-        setResult(`Executing ${name}…`, '');
+    async function executeStoredMacro(macro) {
+        // Ask only for the numbers this formula uses
+        const variables = {};
+        for (const id of ['a', 'b']) {
+            const input = inputs[id];
+            const used = new RegExp(`\\b${id}\\b`).test(macro.expression);
+            const problem = used || input.value.trim() ? numberProblem(input, 'number ' + id.toUpperCase()) : '';
+            setFieldError(input, problem);
+            if (problem) { input.focus(); return; }
+            variables[id] = parseFloat(input.value) || 0;
+        }
+        const run = ++runId;
+        setOperation(null);
+        $('result-expr').textContent = describe(macro.name, variables.a, variables.b);
+        setResult('Calculating…', 'muted');
+        setSaveStatus('');
+        // On a phone the display is above the formulas, out of sight
+        document.querySelector('.display').scrollIntoView({ block: 'nearest' });
         try {
             const resp = await authFetch('/macros/execute', {
                 method: 'POST',
-                body: JSON.stringify({ macro_id: id, variables })
+                body: JSON.stringify({ macro_id: macro.id, variables })
             });
-            const data = await resp.json();
-            if (resp.ok) {
-                setResult(data.result, 'success');
-                showToast(`⚡ Macro executed: ${name}`, 'success');
-                loadCalculations();
-            } else {
-                setResult(data.detail || 'Macro Execution Error', 'error');
+            const data = await resp.json().catch(() => null);
+            if (run === runId) {
+                if (resp.ok) {
+                    setResult(data.result, 'success');
+                    setSaveStatus('Saved to history', 'saved');
+                    finished = true;
+                } else {
+                    setResult(errorText(data, 'This formula could not be calculated.'), 'error');
+                }
             }
+            if (resp.ok) loadCalculations();
         } catch {
-            setResult('Network Error', 'error');
+            if (run === runId) setResult(OFFLINE, 'error');
         }
     }
 
-    // Hook tab switches to fetch macros fresh if switching to macros tab
-    const originalSwitchTab = switchTab;
-    switchTab = function(tabId) {
-        originalSwitchTab(tabId);
-        if (tabId === 'macros' || tabId === 'calculator') {
-            fetchMacros();
-        }
-    };
-
-    // ── Init ──────────────────────────────────────────────────────────────
-    updateNavAuth();
-    loadStats();
-    loadCalculations();
-    fetchMacros();
+    // ── Start ──────────────────────────────────────────────────────────────
+    if (getToken()) {
+        loadProfile();
+        loadCalculations();
+        fetchMacros();
+    }
 </script>
 </body>
 </html>
